@@ -106,7 +106,7 @@ export function EntidadAdmin(p: Props) {
       <Titulo acciones={<button type="button" onClick={crear} className={botonPrimario}><Plus size={20} aria-hidden="true" />{p.nuevo}</button>}>{p.titulo}</Titulo>
       {p.ayuda ? <p className="mb-4 mt-0 text-sm text-texto-2">{p.ayuda}</p> : null}
       {ok && sel === null ? <p role="status" className="mb-3 rounded-[10px] bg-exito-fondo p-3 text-sm text-exito-texto">{ok}</p> : null}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section aria-label={`Lista de ${p.titulo.toLowerCase()}`}>
           {lista.cargando ? <Cargando /> : null}
           {lista.error ? <CajaError error={lista.error} onReintentar={lista.recargar} /> : null}

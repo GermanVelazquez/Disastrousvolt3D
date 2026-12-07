@@ -63,7 +63,7 @@ export function ProductosAdmin() {
                 {p.fotosUrl[0] ? <img src={p.fotosUrl[0]} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
               </div>
               <div className="flex min-w-[180px] flex-1 flex-col gap-0.5">
-                <Link href={`/admin/producto?id=${encodeURIComponent(p.id)}`} className="font-extrabold text-link hover:underline">{p.titulo}</Link>
+                <Link href={`/admin/producto?id=${encodeURIComponent(p.id)}`} className="flex font-extrabold text-link hover:underline max-md:min-h-[44px] max-md:items-center">{p.titulo}</Link>
                 <span className="text-[13px] text-texto-2">{p.categorias.map(nombreCat).join(" · ")}</span>
               </div>
               <span className="font-titulo text-lg font-extrabold">{formatPrecio(p.precio)}</span>

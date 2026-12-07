@@ -18,6 +18,22 @@ Feature previa: `odd/tasks/tienda-mvp-whatsapp.md` (leer su `## Log` para el con
 - S11 Arrepentimiento: "el boton de arrepentimiento quitalo porque directamente nos hablaran al whatsapp" (pendiente de decisión: es obligatorio por Res. 424/2020; propuesta: que abra WhatsApp directo).
 - S12 Base de producción: "ya esta todo en marcha ? para subirlo y que ande  , la bd esta vacia ?" → eligió "Completamente vacía" ("Solo las tablas. Cargás todo desde el panel, incluidas categorías, colores, entregas y tu número de WhatsApp."). La tienda tiene que publicarse y andar con la base vacía.
 - S13 Credenciales en la base: "che quieor que usario y contraseña se la misma hashealas en bd , pero en el login que sea la mia porque es un quilombo y creo que con los comando me confundi" → eligió "Un comando en mi compu (recomendado)": "Corrés `pnpm admin:crear`, escribís usuario y contraseña, y queda guardado cifrado en la base de Cloudflare. Nadie de afuera puede crearlo. Después la cambiás desde el panel."
+- S14 Responsive: "la pag tiene que se poder ser responsive para web y para verse con mobil , puede hacerlo sin cambiar el diseño?"
+- S15 WhatsApp y textos: "conecta el pedir productos y los mensajes personalidazos al whatsaapp , Envío GRATIS
+Con reparto propio en nuestras zonas. Correo a todo el país según tu código postal.
+Listo para retirar en 2 días hábiles
+Retiro gratis en el taller , y no te olvides de agregar en la pagina principal , Productos por menos de $5.000
+Regalitos y accesorios a precio bajo
+
+Ver productos
+Atención personalizada
+Te asesoramos con medidas y colores
+
+Consultá 24 h
+Envíos a todo el país
+Correo, transporte y reparto propio
+
+Seguir mis envíos , y el al apartado para cargar las cosas al carrucel"
 
 ## Tasks
 
@@ -32,6 +48,8 @@ Feature previa: `odd/tasks/tienda-mvp-whatsapp.md` (leer su `## Log` para el con
 - T10 [x] S11 inline — botón de arrepentimiento → WhatsApp directo.
 - T11 [x] S12 worker — tienda vacía publicable: contrato tolerante a base vacía, catálogo por defecto, sync en Cloudflare sin datos de ejemplo, estados vacíos en la tienda.
 - T12 [x] S13 worker — credenciales del panel en D1 (`pnpm admin:crear`, "Cambiar contraseña" en el panel). Risk: item 2.
+- T14 [ ] S15 — datos de producción (WhatsApp, tarjetas, entregas) [parent, hecho] + código: textos de envío/retiro del producto editables, botones de las tarjetas ("Ver productos", "Consultá 24 h", "Seguir mis envíos"), sección del panel "Carrusel". Después de T13 (mismas pantallas).
+- T13 [ ] S14 worker — auditoría responsive con capturas (360/768/1280) de tienda y panel, y correcciones solo de layout sin cambiar el diseño.
 - T7 [x] S6-S9 parent — verificación integrada: ABM de cada entidad de punta a punta por la API local, build, arranque. — verificación independiente de la autenticación, build completo, README con guía de puesta en marcha en Cloudflare.
 
 ## Log
@@ -82,3 +100,5 @@ Feature previa: `odd/tasks/tienda-mvp-whatsapp.md` (leer su `## Log` para el con
 - L35 El usuario: "sube lo que esta , el automatic deploy esta enable , el worker viejo ya lo quite". Verificación independiente de 81118d6: PASS. Push `b9fd18d` (assess con review nativa declinada por decisión del usuario).
 - L36 T12 hecho (worker): `admin_cuenta` (migración 0004), credenciales desde D1 con respaldo en `ADMIN_USUARIO`/`ADMIN_CLAVE_HASH`, token `usuario.version.exp.firma`, `POST /api/admin/cuenta`, pantalla "Mi cuenta", `pnpm admin:crear` y `pnpm admin:secreto` (se borraron `scripts/admin-clave.mjs` y su test). Tests: envios 19, db 72, web 144, api 307, sync 66 (608). Verificación independiente: sin bloqueantes; concerns menores: carrera de `guardarCuenta` sin versión cuando todavía no hay fila, usuario "local" permitido, el SQL con el hash viaja en los argumentos de wrangler en `admin:crear --remote` (revisar logs de wrangler tras el primer uso). Migración 0004 aplicada en producción; `/api/admin/yo` sigue en 401 (respaldo por env activo).
 - L37 Commit `9c7674f` (assess high, review nativa declinada por decisión del usuario; cubierta por la verificación independiente) y push. Los push a GitHub NO disparan despliegues (ni `b9fd18d` ni `9c7674f`), aunque el usuario activó Automatic deployments: probablemente la app de GitHub quedó ligada al Worker borrado. Publicado con el deploy hook: despliegue `525d9ec1` (commit `9c7674f`). Producción: `/api/admin/yo` sin sesión 401; `/admin/cuenta` sin sesión 302 → login; login `pequeñadisas` 200 (respaldo por env); `/admin/cuenta` con sesión 200; tienda 200. Pendiente del usuario: reconectar GitHub en Cloudflare y cambiar la contraseña desde "Mi cuenta".
+- L38 Usuario: "cargue un producto pero aun no se muestra en la pag principal , carge una categoria y un color". Diagnóstico: el producto `termo` (categoría `juguetes`, 1 foto) estaba en D1 y en `/api/catalogo`, pero no se había publicado (último despliegue anterior a la carga). Parent: login con la sesión del usuario y `POST /api/admin/publicar` → "publicando"; despliegue `b9fd5d5b` (commit `3a8fdba`): inicio muestra `termo`, `/producto/termo` 200, `/categoria/juguetes` 200. Aún sin WhatsApp ni entregas cargados; contraseña temporal sin cambiar.
+- L39 S15 datos (parent, D1 remota): config `nombre_tienda`, `whatsapp_numero` = 5492657706208 (el número del usuario, L8 de la feature anterior), `horario_atencion`, `texto_envios`, beneficios 1-3 con los títulos y textos del usuario; entregas `retiro` (Retiro en el taller, gratis, "Listo para retirar en 2 días hábiles."), `reparto` (Reparto propio, gratis en nuestras zonas, pide dirección), `correo` (Correo a todo el país, a confirmar, pide dirección). `/api/catalogo` los devuelve. Publicado con el hook: despliegue `0e8f2570`; inicio con link `wa.me/5492657706208` y las 3 tarjetas; `/producto/termo` con "Pedir por WhatsApp".

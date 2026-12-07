@@ -146,7 +146,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           )}
         </div>
       ) : null}
-      <div className="mx-auto grid max-w-contenido gap-6 px-6 py-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-contenido grid-cols-[minmax(0,1fr)] gap-6 px-6 py-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Secciones del panel" className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
           {NAV.map((n) => {
             const on = activo(n);

@@ -33,7 +33,7 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
 
   const miniaturas = p.fotos.length > 0 ? p.fotos : [""];
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-3 self-start rounded-2xl border border-borde bg-superficie p-4">
         <ProductImage
           producto={{ ...p, fotos: p.fotos.length ? [p.fotos[foto] ?? p.fotos[0]] : [] }}

@@ -127,7 +127,7 @@ function CarritoConEntregas({ productos, categorias, entregas, config }: Props) 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="m-0 font-titulo text-[28px] font-extrabold">Tu carrito</h1>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {items.map((i) => {
@@ -138,7 +138,7 @@ function CarritoConEntregas({ productos, categorias, entregas, config }: Props) 
                     <ProductImage producto={{ ...i.producto, colores: [i.color] }} categoria={cat} className="h-[84px] w-[84px] rounded-[10px]" cubeSize={52} />
                   </Link>
                   <div className="flex min-w-[180px] flex-1 flex-col gap-1">
-                    <Link href={`/producto/${i.producto.id}`} className="font-extrabold text-texto">{i.producto.titulo}</Link>
+                    <Link href={`/producto/${i.producto.id}`} className="flex font-extrabold text-texto max-md:min-h-[44px] max-md:items-center">{i.producto.titulo}</Link>
                     <span className="text-[13px] text-texto-2">
                       {i.color.nombre}{i.texto ? ` · "${i.texto}"` : ""}
                     </span>

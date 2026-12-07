@@ -105,7 +105,7 @@ export function BannersAdmin() {
       <Titulo acciones={<button type="button" onClick={crear} className={botonPrimario}><Plus size={20} aria-hidden="true" />Nuevo banner</button>}>Banners</Titulo>
       <p className="mb-4 mt-0 text-sm text-texto-2">Los banners son fotos que pasan en el carrusel del inicio. Podés agregar texto y un botón encima, o dejar solo la foto.</p>
       {ok && sel === null ? <p role="status" className="mb-3 rounded-[10px] bg-exito-fondo p-3 text-sm text-exito-texto">{ok}</p> : null}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <section aria-label="Lista de banners">
           {lista.cargando ? <Cargando /> : null}
           {lista.error ? <CajaError error={lista.error} onReintentar={lista.recargar} /> : null}
