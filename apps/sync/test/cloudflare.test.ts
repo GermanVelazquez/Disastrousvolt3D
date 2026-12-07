@@ -35,7 +35,7 @@ describe("sync en Cloudflare Pages (CF_PAGES=1)", () => {
     pedidos = [];
     const out = join(tmp("dv-out-"), "catalog.json");
     const fotos = tmp("dv-fotos-");
-    const limpio = { ...process.env, SHEET_ID: "", CATALOGO_URL: "", CF_PAGES: "" };
+    const limpio = { ...process.env, SHEET_ID: "", CATALOGO_URL: "", CF_PAGES: "", WORKERS_CI: "" };
     try {
       const r = await promisify(execFile)(process.execPath, ["--import", "tsx", CLI, "--out", out, "--fotos", fotos], { encoding: "utf8", env: { ...limpio, ...env } });
       return { code: 0, stdout: r.stdout, stderr: r.stderr, out };
@@ -121,6 +121,13 @@ describe("sync en Cloudflare Pages (CF_PAGES=1)", () => {
     const r = await correr({});
     expect(r.code).toBe(0);
     expect((JSON.parse(readFileSync(r.out, "utf8")) as Catalog).productos.length).toBe(base().productos.length);
+  });
+
+  it("un build de Cloudflare Workers (WORKERS_CI=1) tampoco usa sheet/: publica vacío", async () => {
+    const r = await correr({ WORKERS_CI: "1" });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("tienda vacía");
+    vacioPublicado(r.out);
   });
 
   it("CF_PAGES distinto de 1 no activa el modo Cloudflare", async () => {

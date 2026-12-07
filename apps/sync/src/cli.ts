@@ -44,7 +44,9 @@ async function main(): Promise<number> {
   let armado: Catalog;
   let fuentesBanners: (string | null)[] = [];
   const catalogoUrl = process.env.CATALOGO_URL?.trim();
-  const enCloudflare = process.env.CF_PAGES === "1";
+  // CF_PAGES=1 lo pone Cloudflare Pages; WORKERS_CI=1, Cloudflare Workers Builds. En ambos casos es un build
+  // de producción y nunca se publican los datos de ejemplo de sheet/.
+  const enCloudflare = process.env.CF_PAGES === "1" || process.env.WORKERS_CI === "1";
   const vacio = (motivo: string) => {
     console.log(`${motivo} Se publica la tienda vacía: cargá los datos desde el panel /admin y usá "Publicar cambios".`);
     return catalogoVacio(new Date());
