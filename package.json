@@ -1,0 +1,21 @@
+{
+  "name": "disastrousvolt",
+  "private": true,
+  "packageManager": "pnpm@10.34.6",
+  "scripts": {
+    "sync": "pnpm --filter @dv/sync run sync",
+    "test": "pnpm -r --if-present run test",
+    "dev": "pnpm sync && pnpm --filter @dv/web run dev",
+    "build": "pnpm sync && pnpm --filter @dv/web run build",
+    "dev:api": "wrangler pages dev apps/web/out",
+    "db:migrar": "wrangler d1 migrations apply DB --local",
+    "db:seed": "pnpm --filter @dv/sync run seed && wrangler d1 execute DB --local --file migrations-seed/seed.sql",
+    "dev:full": "pnpm build && wrangler pages dev",
+    "typecheck:api": "tsc -p functions --noEmit",
+    "admin:clave": "node scripts/admin-clave.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "wrangler": "^3.99.0"
+  }
+}

@@ -1,0 +1,15 @@
+name = "disastrousvolt"
+pages_build_output_dir = "apps/web/out"
+compatibility_date = "2025-07-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "disastrousvolt"
+# Placeholder: se reemplaza por el id real que imprime `wrangler d1 create disastrousvolt`.
+# En local (--local) no hace falta que sea real.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FOTOS"
+bucket_name = "disastrousvolt-fotos"

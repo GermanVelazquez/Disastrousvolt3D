@@ -1,0 +1,4 @@
+id,nombre,descripcion,costo_texto,gratis,pide_direccion,orden,activa,cotizador
+retiro,Retiro en el taller,Coordinamos día y horario por WhatsApp.,Gratis,SI,NO,1,SI,
+reparto,Reparto propio,Zonas de reparto propio. Te confirmamos el costo por WhatsApp.,A confirmar por WhatsApp,NO,SI,2,SI,
+correo,Correo / transporte,"A todo el país, 3 a 6 días hábiles.",A confirmar por WhatsApp,NO,SI,3,SI,

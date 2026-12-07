@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>disastrousvolt.3D — tienda de impresiones 3D</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBF8F2}
+a{color:#7A5A12}a:hover{color:#4A360A}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.pc{transition:box-shadow .15s,transform .15s}
+.pc:hover{box-shadow:0 8px 24px rgba(60,40,0,.12);transform:translateY(-2px)}
+.lbl{margin:0 0 10px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2A2419}
+</style>
+</helmet>
+<div style="min-height: 2000px; font-family: Nunito, system-ui, sans-serif; color: #2A2419; background: #FBF8F2">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #EFE6D2">
+<div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
+<button onClick="{{ goHome }}" style="background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 10px">
+<svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 92,31 50,54 8,31" fill="#D4A72C"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="#A9831C"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="#7A5E12"></polygon></svg>
+<span style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 22px; color: #2A2419">disastrousvolt<span style="color: #9A7414">.3D</span></span>
+</button>
+<div style="flex: 1 1 360px; display: flex; align-items: center; background: #F6F1E6; border: 1px solid #E6D9B8; border-radius: 999px; padding: 0 8px 0 18px; height: 46px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B5E45" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input type="search" aria-label="Buscar productos" placeholder="Buscar lámparas, macetas, juguetes…" value="{{ q }}" onChange="{{ onSearch }}" style="flex: 1; border: 0; background: transparent; font-size: 15px; padding: 0 12px; height: 44px; outline: none; color: #2A2419">
+<sc-if value="{{ hasQuery }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ clearSearch }}" aria-label="Borrar búsqueda" style="border: 0; background: #E6D9B8; border-radius: 999px; width: 30px; height: 30px; color: #2A2419; font-size: 16px">×</button>
+</sc-if>
+</div>
+<nav style="display: flex; gap: 8px; align-items: center">
+<button onClick="{{ goEnvios }}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #D4A72C; background: #FFFFFF; color: #2A2419; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9A7414" stroke-width="2" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>Mis envíos</button>
+<button onClick="{{ goCart }}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 0; background: #2A2419; color: #FFFFFF; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2D27A" stroke-width="2" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 7H6.2"></path><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle></svg>Carrito <span style="background: #D4A72C; color: #2A2419; border-radius: 999px; padding: 1px 8px; font-size: 13px">{{ cartCount }}</span></button>
+</nav>
+</div>
+<div style="background: #2A2419; border-bottom: 3px solid #D4A72C">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 24px; display: flex; gap: 4px; overflow-x: auto">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="8">
+<button onClick="{{ c.open }}" style="flex: none; background: none; border: 0; color: {{ c.navColor }}; font-weight: 700; font-size: 14px; padding: 13px 12px; border-bottom: 3px solid {{ c.navLine }}; margin-bottom: -3px">{{ c.name }}</button>
+</sc-for>
+</div>
+</div>
+</header>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 64px">
+
+<!-- INICIO -->
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<section aria-label="Promociones" style="position: relative; border-radius: 20px; overflow: hidden; height: 320px; background: {{ slideBg }}; display: flex; align-items: center">
+<div style="flex: 1 1 55%; padding: 40px 56px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start">
+<span style="background: #FFFFFF; color: #2A2419; font-weight: 700; font-size: 13px; padding: 4px 12px; border-radius: 999px">{{ slide.tag }}</span>
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 40px; line-height: 1.1; color: {{ slideFg }}">{{ slide.title }}</h1>
+<p style="margin: 0; font-size: 17px; color: {{ slideFg }}; max-width: 460px">{{ slide.text }}</p>
+<button onClick="{{ slide.go }}" style="margin-top: 6px; height: 46px; padding: 0 24px; border-radius: 999px; border: 0; background: #D4A72C; color: #2A2419; font-weight: 800; font-size: 15px">{{ slide.cta }}</button>
+</div>
+<div style="flex: 1 1 45%; display: flex; justify-content: center; align-items: center">
+<svg width="220" height="220" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 92,31 50,54 8,31" fill="{{ slide.cube }}"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="{{ slide.cube }}"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="#000" fill-opacity=".2"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="{{ slide.cube }}"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="#000" fill-opacity=".38"></polygon></svg>
+</div>
+<button onClick="{{ prevSlide }}" aria-label="Anterior" style="position: absolute; left: 14px; top: 50%; margin-top: -22px; width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgba(255,255,255,.9); font-size: 22px; color: #2A2419">‹</button>
+<button onClick="{{ nextSlide }}" aria-label="Siguiente" style="position: absolute; right: 14px; top: 50%; margin-top: -22px; width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgba(255,255,255,.9); font-size: 22px; color: #2A2419">›</button>
+<div style="position: absolute; bottom: 16px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px">
+<sc-for list="{{ dots }}" as="d" hint-placeholder-count="3">
+<button onClick="{{ d.go }}" aria-label="{{ d.label }}" style="width: {{ d.w }}; height: 10px; border-radius: 999px; border: 0; padding: 0; background: {{ d.bg }}"></button>
+</sc-for>
+</div>
+</section>
+
+<section style="margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
+<sc-for list="{{ perks }}" as="b" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 16px; padding: 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C89B22" stroke-width="1.8" aria-hidden="true"><path d="{{ b.icon }}"></path></svg>
+<h3 style="margin: 6px 0 0; font-family: Montserrat, sans-serif; font-size: 15px; letter-spacing: .04em; text-transform: uppercase">{{ b.t }}</h3>
+<p style="margin: 0 0 10px; color: #5E5440; font-size: 14px">{{ b.d }}</p>
+<button onClick="{{ b.go }}" style="height: 40px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #D4A72C; background: #FFFFFF; color: #2A2419; font-weight: 700; font-size: 14px">{{ b.cta }}</button>
+</div>
+</sc-for>
+</section>
+
+<h2 style="margin: 44px 0 18px; font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 800">Categorías destacadas</h2>
+<section style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="8">
+<button onClick="{{ c.open }}" class="pc" style="text-align: left; background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 16px; padding: 16px; display: flex; gap: 16px; align-items: center">
+<div style="width: 72px; height: 72px; border-radius: 14px; background: {{ c.tint }}; display: flex; align-items: center; justify-content: center; flex: none">
+<svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 92,31 50,54 8,31" fill="{{ c.hex }}"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="{{ c.hex }}"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="#000" fill-opacity=".2"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="{{ c.hex }}"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="#000" fill-opacity=".38"></polygon></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-family: Montserrat, sans-serif; font-weight: 700; font-size: 17px; color: #2A2419">{{ c.name }}</span>
+<span style="font-size: 14px; color: #5E5440">{{ c.desc }}</span>
+<span style="font-size: 13px; color: #7A5A12; font-weight: 700">{{ c.count }} productos →</span>
+</div>
+</button>
+</sc-for>
+</section>
+
+<h2 style="margin: 44px 0 18px; font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 800">Los más pedidos</h2>
+<section style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px">
+<sc-for list="{{ featured }}" as="p" hint-placeholder-count="4">
+<dc-import name="Card" p="{{ p }}" hint-size="100%,480px"></dc-import>
+</sc-for>
+</section>
+</sc-if>
+
+<!-- CATALOGO: categorias y filtros a la izquierda, grilla a la derecha -->
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<aside style="flex: 0 1 250px; min-width: 220px; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 24px; font-weight: 800; line-height: 1.2">{{ listTitle }}</h1>
+<p style="margin: 4px 0 0; font-size: 14px; color: #5E5440"><strong style="color: #2A2419">{{ resultCount }}</strong> resultados</p>
+</div>
+
+<section>
+<h2 class="lbl">Categorías</h2>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="8">
+<button onClick="{{ c.open }}" style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: {{ c.sideBg }}; color: #2A2419; font-size: 15px; font-weight: {{ c.sideWeight }}; text-align: left">
+<span>{{ c.name }}</span><span style="font-size: 13px; color: #5E5440">{{ c.count }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 14px; padding: 6px 14px">
+<sc-for list="{{ toggles }}" as="t" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 44px">
+<span style="font-size: 14px">{{ t.label }}</span>
+<button onClick="{{ t.toggle }}" role="switch" aria-checked="{{ t.on }}" aria-label="{{ t.label }}" style="width: 44px; height: 26px; border-radius: 999px; border: 0; padding: 3px; background: {{ t.track }}; display: flex; justify-content: {{ t.side }}">
+<span style="width: 20px; height: 20px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.3)"></span>
+</button>
+</div>
+</sc-for>
+</section>
+
+<section>
+<h2 class="lbl">Material</h2>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ matOpts }}" as="m" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 32px; cursor: pointer">
+<input type="checkbox" checked="{{ m.on }}" onChange="{{ m.toggle }}" style="width: 18px; height: 18px; accent-color: #9A7414">{{ m.label }} ({{ m.count }})
+</label>
+</sc-for>
+</div>
+</section>
+
+<section>
+<h2 class="lbl">Precio</h2>
+<div style="display: flex; align-items: center; gap: 8px">
+<input aria-label="Precio mínimo" placeholder="Mín" value="{{ pmin }}" onChange="{{ onPmin }}" style="width: 0; flex: 1; height: 40px; border: 1px solid #E6D9B8; border-radius: 10px; padding: 0 10px; font-size: 14px">
+<span>–</span>
+<input aria-label="Precio máximo" placeholder="Máx" value="{{ pmax }}" onChange="{{ onPmax }}" style="width: 0; flex: 1; height: 40px; border: 1px solid #E6D9B8; border-radius: 10px; padding: 0 10px; font-size: 14px">
+</div>
+</section>
+
+<section>
+<h2 class="lbl">Color</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ colorOpts }}" as="k" hint-placeholder-count="6">
+<button onClick="{{ k.toggle }}" aria-label="{{ k.name }}" title="{{ k.name }}" style="width: 32px; height: 32px; border-radius: 999px; background: {{ k.hex }}; border: 2px solid #FFFFFF; box-shadow: 0 0 0 {{ k.ring }} #2A2419"></button>
+</sc-for>
+</div>
+</section>
+
+<sc-if value="{{ anyFilter }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ clearFilters }}" style="height: 40px; border-radius: 999px; border: 1.5px solid #D4A72C; background: #FFFFFF; color: #2A2419; font-weight: 700; font-size: 14px">Limpiar filtros</button>
+</sc-if>
+</aside>
+
+<div style="flex: 999 1 560px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #5E5440">
+<button onClick="{{ goHome }}" style="border: 0; background: none; padding: 0; color: #7A5A12; font-weight: 700; font-size: 14px">Inicio</button><span>›</span><span>{{ listCrumb }}</span>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: .04em">ORDENAR POR:
+<select value="{{ sort }}" onChange="{{ onSort }}" style="height: 40px; border: 1px solid #E6D9B8; border-radius: 10px; padding: 0 10px; font-size: 14px; background: #FFFFFF; color: #2A2419">
+<option value="rel">Más relevantes</option>
+<option value="asc">Menor precio</option>
+<option value="desc">Mayor precio</option>
+<option value="off">Mayor descuento</option>
+</select>
+</label>
+</div>
+<sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px dashed #D9C48E; border-radius: 16px; padding: 40px; text-align: center; color: #5E5440">No hay productos con estos filtros. Probá quitando alguno, o escribinos para un diseño a medida.</div>
+</sc-if>
+<section style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px">
+<sc-for list="{{ listProducts }}" as="p" hint-placeholder-count="6">
+<dc-import name="Card" p="{{ p }}" hint-size="100%,480px"></dc-import>
+</sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+
+<!-- PAGINA DE PRODUCTO -->
+<sc-if value="{{ isProduct }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #5E5440; margin-bottom: 16px">
+<button onClick="{{ goHome }}" style="border: 0; background: none; padding: 0; color: #7A5A12; font-weight: 700; font-size: 14px">Inicio</button><span>›</span>
+<button onClick="{{ backToCat }}" style="border: 0; background: none; padding: 0; color: #7A5A12; font-weight: 700; font-size: 14px">{{ sel.catName }}</button><span>›</span><span>{{ sel.name }}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="Fotos del producto" style="flex: 1 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="height: 440px; border-radius: 14px; background: {{ sel.galBg }}; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden">
+<sc-if value="{{ sel.hasOff }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 14px; left: 14px; background: #7A1F7A; color: #FFFFFF; font-weight: 800; font-size: 13px; padding: 4px 10px; border-radius: 6px">{{ sel.off }}</span></sc-if>
+<svg width="{{ sel.galSize }}" height="{{ sel.galSize }}" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 92,31 50,54 8,31" fill="{{ sel.hex }}" stroke="#00000022"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="{{ sel.hex }}"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="#000" fill-opacity=".2"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="{{ sel.hex }}"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="#000" fill-opacity=".38"></polygon></svg>
+<sc-if value="{{ sel.isMeasure }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; bottom: 70px; left: 0; right: 0; text-align: center; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px">↔ {{ sel.dims }}</span>
+</sc-if>
+<span style="position: absolute; bottom: 14px; left: 14px; background: #FFFFFF; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700">{{ sel.galLabel }} · [FOTO REAL]</span>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<sc-for list="{{ sel.thumbs }}" as="t" hint-placeholder-count="4">
+<button onClick="{{ t.pick }}" aria-label="{{ t.label }}" title="{{ t.label }}" style="width: 76px; height: 76px; border-radius: 10px; padding: 0; background: {{ t.bg }}; border: 2px solid {{ t.border }}; display: flex; align-items: center; justify-content: center">
+<svg width="{{ t.size }}" height="{{ t.size }}" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 92,31 50,54 8,31" fill="{{ sel.hex }}"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="{{ sel.hex }}"></polygon><polygon points="8,31 50,54 50,96 8,73" fill="#000" fill-opacity=".2"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="{{ sel.hex }}"></polygon><polygon points="92,31 50,54 50,96 92,73" fill="#000" fill-opacity=".38"></polygon></svg>
+</button>
+</sc-for>
+</div>
+</section>
+
+<aside style="flex: 1 1 360px; background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #7A5A12">DISASTROUSVOLT.3D · {{ sel.catUpper }}</span>
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 24px; font-weight: 800; line-height: 1.25">{{ sel.name }}</h1>
+<span style="font-size: 13px; color: #5E5440">Vendido e impreso por disastrousvolt.3D</span>
+<div>
+<sc-if value="{{ sel.hasOff }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px"><span style="text-decoration: line-through; color: #6B5E45; font-size: 14px">{{ sel.old }}</span><span style="background: #C2185B; color: #FFFFFF; font-weight: 800; font-size: 12px; padding: 2px 6px; border-radius: 4px">{{ sel.off }}</span></div>
+</sc-if>
+<div style="font-family: Montserrat, sans-serif; font-size: 32px; font-weight: 800">{{ sel.total }}</div>
+<div style="font-size: 13px; color: #5E5440">{{ sel.unitNote }}</div>
+</div>
+<div style="border-top: 1px solid #F2EBDA; padding-top: 14px">
+<div style="font-weight: 700; font-size: 14px; margin-bottom: 8px">Color: <span style="font-weight: 400">{{ sel.colorName }}</span></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<sc-for list="{{ sel.swatches }}" as="s" hint-placeholder-count="4">
+<button onClick="{{ s.pick }}" aria-label="{{ s.name }}" title="{{ s.name }}" style="width: 44px; height: 44px; border-radius: 999px; background: {{ s.hex }}; border: 2px solid #FFFFFF; box-shadow: 0 0 0 {{ s.ring }} #2A2419"></button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ sel.pers }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px">Texto a personalizar
+<input value="{{ txt }}" onChange="{{ onTxt }}" placeholder="Ej.: un nombre o una frase" style="height: 44px; border: 1px solid #E6D9B8; border-radius: 12px; padding: 0 14px; font-size: 15px; font-weight: 400">
+</label>
+</sc-if>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="font-weight: 700; font-size: 14px">Cantidad</span>
+<div style="display: flex; align-items: center; border: 1px solid #E6D9B8; border-radius: 12px">
+<button onClick="{{ qtyDown }}" aria-label="Restar" style="width: 44px; height: 44px; border: 0; background: none; font-size: 20px; color: #2A2419">−</button>
+<span style="min-width: 28px; text-align: center; font-weight: 800">{{ qty }}</span>
+<button onClick="{{ qtyUp }}" aria-label="Sumar" style="width: 44px; height: 44px; border: 0; background: none; font-size: 20px; color: #2A2419">+</button>
+</div>
+</div>
+<div style="border-top: 1px solid #F2EBDA; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<div style="display: flex; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6B3F" stroke-width="2" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg><span><strong style="color: #2F6B3F">{{ sel.shipLine }}</strong><br><span style="color: #5E5440">{{ sel.shipSub }}</span></span></div>
+<div style="display: flex; gap: 10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6B3F" stroke-width="2" aria-hidden="true"><path d="M3 10l9-7 9 7v10H3z"></path><path d="M9 20v-6h6v6"></path></svg><span><strong style="color: #2F6B3F">{{ sel.pickLine }}</strong><br><span style="color: #5E5440">Retiro gratis en el taller</span></span></div>
+</div>
+<button onClick="{{ orderNow }}" style="height: 50px; border-radius: 12px; border: 0; background: #D4A72C; color: #2A2419; font-weight: 800; font-size: 16px">Comprar</button>
+<button onClick="{{ addToCart }}" style="height: 46px; border-radius: 12px; border: 0; background: #F6EBCB; color: #2A2419; font-weight: 800; font-size: 15px">Agregar al carrito</button>
+<sc-if value="{{ added }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #2F6B3F; font-weight: 700; text-align: center">✓ Agregado al carrito</p></sc-if>
+</aside>
+</div>
+
+<section style="margin-top: 40px">
+<h2 style="margin: 0 0 18px; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">Características técnicas</h2>
+<div style="background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 18px; padding: 8px 24px">
+<sc-for list="{{ sel.tech }}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 14px 0; border-bottom: 1px solid #F2EBDA">
+<div style="flex: 0 0 180px; font-weight: 800">{{ g.g }}</div>
+<div style="flex: 1 1 320px; display: flex; flex-direction: column">
+<sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2">
+<div style="display: flex; gap: 16px; padding: 6px 0; font-size: 14px"><span style="flex: 0 0 180px; color: #5E5440">{{ r.k }}</span><span style="font-weight: 700">{{ r.v }}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="margin-top: 40px">
+<h2 style="margin: 0 0 18px; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">Descripción del producto</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 32px">
+<sc-for list="{{ sel.desc }}" as="d" hint-placeholder-count="4">
+<div><h3 style="margin: 0 0 6px; font-size: 15px; font-weight: 800">{{ d.t }}</h3><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #3E3626">{{ d.d }}</p></div>
+</sc-for>
+</div>
+</section>
+
+<section style="margin-top: 40px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 1 1 460px; min-width: 0; background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">Preguntas</h2>
+<div style="display: flex; gap: 8px">
+<input aria-label="Escribí tu pregunta" placeholder="Escribí tu pregunta…" value="{{ qDraft }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; height: 44px; border: 1px solid #E6D9B8; border-radius: 12px; padding: 0 14px; font-size: 15px">
+<button onClick="{{ sel.ask }}" style="height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: #2A2419; color: #FFFFFF; font-weight: 800; font-size: 14px">Preguntar</button>
+</div>
+<sc-for list="{{ sel.questions }}" as="x" hint-placeholder-count="1">
+<div style="border-top: 1px solid #F2EBDA; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-weight: 700; font-size: 15px">{{ x.q }}</span>
+<span style="font-size: 14px; color: #5E5440; padding-left: 14px">↳ {{ x.a }}</span>
+</div>
+</sc-for>
+</div>
+<div style="flex: 1 1 460px; min-width: 0; background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">Reseñas</h2>
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="font-family: Montserrat, sans-serif; font-size: 40px; font-weight: 800">{{ sel.avg }}</span>
+<div><div style="color: #B8901A; font-size: 20px; letter-spacing: 2px">{{ sel.avgStars }}</div><div style="font-size: 13px; color: #5E5440">{{ sel.revCount }}</div></div>
+</div>
+<sc-for list="{{ sel.reviews }}" as="r" hint-placeholder-count="1">
+<div style="border-top: 1px solid #F2EBDA; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; gap: 10px; align-items: center"><span style="color: #B8901A; letter-spacing: 1px">{{ r.st }}</span><span style="font-weight: 700; font-size: 14px">{{ r.n }}</span></div>
+<span style="font-size: 14px; color: #3E3626">{{ r.t }}</span>
+</div>
+</sc-for>
+<div style="border-top: 1px solid #F2EBDA; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 4px"><span style="font-weight: 700; font-size: 14px; margin-right: 6px">Tu calificación</span>
+<sc-for list="{{ sel.pick }}" as="k" hint-placeholder-count="5"><button onClick="{{ k.pick }}" aria-label="{{ k.label }}" style="width: 36px; height: 44px; border: 0; background: none; padding: 0; font-size: 26px; color: {{ k.color }}">★</button></sc-for>
+</div>
+<div style="display: flex; gap: 8px">
+<input aria-label="Escribí tu reseña" placeholder="Contanos qué te pareció…" value="{{ rDraft }}" onChange="{{ onR }}" style="flex: 1; min-width: 0; height: 44px; border: 1px solid #E6D9B8; border-radius: 12px; padding: 0 14px; font-size: 15px">
+<button onClick="{{ sel.review }}" style="height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: #D4A72C; color: #2A2419; font-weight: 800; font-size: 14px">Publicar</button>
+</div>
+</div>
+</div>
+</section>
+
+<section style="margin-top: 44px">
+<h2 style="margin: 0 0 18px; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">Más de {{ sel.catName }}</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px">
+<sc-for list="{{ related }}" as="p" hint-placeholder-count="4">
+<dc-import name="Card" p="{{ p }}" hint-size="100%,480px"></dc-import>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<!-- CARRITO + ENVIO -->
+<sc-if value="{{ isCart }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0 0 22px; font-family: Montserrat, sans-serif; font-size: 32px; font-weight: 800">Carrito y envío</h1>
+<sc-if value="{{ cartEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px dashed #D9C48E; border-radius: 16px; padding: 40px; text-align: center; color: #5E5440; display: flex; flex-direction: column; align-items: center; gap: 14px">Tu carrito está vacío.
+<button onClick="{{ goHome }}" style="height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #D4A72C; color: #2A2419; font-weight: 800">Ver productos</button></div>
+</sc-if>
+<sc-if value="{{ cartFull }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 16px; padding: 8px 20px">
+<sc-for list="{{ cartRows }}" as="r" hint-placeholder-count="2">
+<div style="display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid #F2EBDA">
+<div style="width: 56px; height: 56px; border-radius: 12px; background: {{ r.hex }}; flex: none; border: 1px solid #E6D9B8"></div>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 700">{{ r.name }}</div><div style="font-size: 13px; color: #5E5440">{{ r.detail }}</div></div>
+<div style="font-weight: 800; white-space: nowrap">{{ r.sub }}</div>
+<button onClick="{{ r.remove }}" aria-label="Quitar" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: #F6F1E6; color: #2A2419; font-size: 18px">×</button>
+</div>
+</sc-for>
+</section>
+<section style="background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 16px; padding: 20px">
+<h2 style="margin: 0 0 14px; font-family: Montserrat, sans-serif; font-size: 20px">¿Cómo lo recibís?</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<sc-for list="{{ shipOpts }}" as="o" hint-placeholder-count="3">
+<button onClick="{{ o.pick }}" style="text-align: left; border-radius: 14px; border: 2px solid {{ o.border }}; background: {{ o.bg }}; padding: 14px; display: flex; flex-direction: column; gap: 4px; color: #2A2419">
+<span style="font-weight: 800; font-size: 15px">{{ o.name }}</span>
+<span style="font-size: 13px; color: #5E5440">{{ o.desc }}</span>
+<span style="font-weight: 800; font-size: 14px; color: #7A5A12">{{ o.price }}</span>
+</button>
+</sc-for>
+</div>
+<div style="margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px">Nombre y apellido<input value="{{ name }}" onChange="{{ onName }}" style="height: 44px; border: 1px solid #E6D9B8; border-radius: 12px; padding: 0 12px; font-size: 15px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px">Teléfono / WhatsApp<input value="{{ phone }}" onChange="{{ onPhone }}" style="height: 44px; border: 1px solid #E6D9B8; border-radius: 12px; padding: 0 12px; font-size: 15px"></label>
+<sc-if value="{{ needsAddr }}" hint-placeholder-val="{{ true }}">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px">Dirección<input value="{{ addr }}" onChange="{{ onAddr }}" placeholder="Calle, número, ciudad" style="height: 44px; border: 1px solid #E6D9B8; border-radius: 12px; padding: 0 12px; font-size: 15px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px">Código postal<input value="{{ cp }}" onChange="{{ onCp }}" placeholder="Ej.: 5900" style="height: 44px; border: 1px solid #E6D9B8; border-radius: 12px; padding: 0 12px; font-size: 15px"></label>
+</sc-if>
+</div>
+</section>
+</div>
+<aside style="flex: 1 1 300px; background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0 0 6px; font-family: Montserrat, sans-serif; font-size: 20px">Resumen</h2>
+<div style="display: flex; justify-content: space-between"><span>Productos</span><span>{{ subtotal }}</span></div>
+<div style="display: flex; justify-content: space-between"><span>Envío</span><span>{{ shipCost }}</span></div>
+<div style="display: flex; justify-content: space-between; border-top: 1px solid #F2EBDA; padding-top: 10px; font-weight: 800; font-size: 20px"><span>Total</span><span>{{ total }}</span></div>
+<p style="margin: 0; font-size: 13px; color: #5E5440">Producción estimada: {{ prodDays }}. Te avisamos por WhatsApp en cada etapa.</p>
+<sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #A3261C; font-weight: 700; font-size: 14px">{{ err }}</p></sc-if>
+<button onClick="{{ confirm }}" style="height: 50px; border-radius: 999px; border: 0; background: #D4A72C; color: #2A2419; font-weight: 800; font-size: 16px">Confirmar pedido</button>
+<button onClick="{{ goHome }}" style="height: 44px; border-radius: 999px; border: 1.5px solid #D4A72C; background: #FFFFFF; color: #2A2419; font-weight: 700">Seguir comprando</button>
+</aside>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- MIS ENVIOS -->
+<sc-if value="{{ isEnvios }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0 0 6px; font-family: Montserrat, sans-serif; font-size: 32px; font-weight: 800">Mis envíos</h1>
+<p style="margin: 0 0 22px; color: #5E5440">Seguí cada pedido desde que entra a impresión hasta que llega a tu casa.</p>
+<sc-if value="{{ noOrders }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px dashed #D9C48E; border-radius: 16px; padding: 40px; text-align: center; color: #5E5440">Todavía no tenés pedidos. Cuando confirmes uno, aparece acá.</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ orderRows }}" as="o" hint-placeholder-count="1">
+<section style="background: #FFFFFF; border: 1px solid #EFE2C2; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px">
+<div><div style="font-family: Montserrat, sans-serif; font-weight: 800; font-size: 18px">Pedido {{ o.id }}</div><div style="font-size: 14px; color: #5E5440">{{ o.summary }}</div></div>
+<div style="text-align: right"><div style="font-weight: 800">{{ o.total }}</div><div style="font-size: 14px; color: #5E5440">{{ o.method }}</div></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ o.steps }}" as="s" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 8px; border-radius: 999px; background: {{ s.bar }}"></div><span style="font-size: 13px; font-weight: {{ s.weight }}; color: {{ s.color }}">{{ s.label }}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+<span style="font-size: 14px">Estado: <strong>{{ o.status }}</strong></span>
+<button onClick="{{ o.advance }}" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #D4A72C; background: #FFFFFF; color: #2A2419; font-weight: 700; font-size: 13px">Simular siguiente etapa (demo)</button>
+</div>
+</section>
+</sc-for>
+</div>
+</sc-if>
+</main>
+
+<footer style="background: #2A2419; color: #E9DFC8; padding: 32px 24px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: 14px">
+<span>disastrousvolt.3D · Diseños impresos a pedido</span>
+<span>Consultas 24 h · WhatsApp [TU NÚMERO] · Envíos a todo el país · <a href="Admin.dc.html" style="color: #F2D27A; font-weight: 700">Panel de operación</a></span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":2000}}'>
+const COL = {blanco:['Blanco','#F4F1EA'],negro:['Negro','#2B2B2B'],rojo:['Rojo','#C8372D'],verde:['Verde','#3E8E5A'],azul:['Azul','#2F5FA8'],dorado:['Dorado','#C9A227'],rosa:['Rosa','#E48FA8'],madera:['Madera','#A0764A'],natural:['Natural','#E3D3AE'],violeta:['Violeta','#7B4FB3']};
+const CATS = [
+ ['jugueteria','Juguetería','Articulados, encastres y más','#E8F0FA','#2F5FA8'],
+ ['luminaria','Luminaria','Lámparas y veladores','#FFF4D6','#C9A227'],
+ ['organizadores','Organizadores','Escritorio, cocina y taller','#EEF4EC','#3E8E5A'],
+ ['navidad','Navidad','Adornos y pesebres','#FBE9E7','#C8372D'],
+ ['nino','Día del Niño','Regalos para los más chicos','#F1EAFA','#7B4FB3'],
+ ['madre','Día de la Madre','Regalos personalizados','#FCEAF0','#E48FA8'],
+ ['jardineria','Jardinería','Macetas y accesorios','#EAF3E6','#3E8E5A'],
+ ['hogar','Hogar','Deco y soluciones útiles','#F3ECE2','#A0764A']];
+const P = [
+ ['d1','jugueteria','Dragón articulado',18000,'30 × 8 × 4 cm','PLA','10 h',['Articulado impreso en una sola pieza','Sin piezas chicas sueltas','Ideal como regalo o decoración'],['verde','rojo','violeta','dorado']],
+ ['d2','jugueteria','Cubo rompecabezas 3D',9500,'7 × 7 × 7 cm','PLA','5 h',['9 piezas encastrables','Incluye bolsa de guardado'],['azul','rojo','verde']],
+ ['d3','jugueteria','Autito con ruedas giratorias',12000,'12 × 6 × 5 cm','PLA + TPU','6 h',['Ruedas con banda de goma flexible','Ejes impresos, sin tornillos'],['rojo','azul','negro']],
+ ['d4','jugueteria','Pulpo reversible',3900,'8 × 8 × 6 cm','PLA','2 h',['Dos caras: feliz y enojado','Articulado'],['violeta','rosa','azul']],
+ ['d5','jugueteria','Tren de encastre 4 vagones',21000,'40 × 6 × 8 cm','PLA','12 h',['Vagones que se enganchan','Ruedas que giran'],['rojo','azul','verde']],
+ ['l1','luminaria','Lámpara Luna litofanía',32000,'15 cm de diámetro','PLA','18 h',['Relieve lunar real','Luz LED cálida con cable USB','Base de madera incluida'],['blanco','natural']],
+ ['l2','luminaria','Velador espiral',27500,'14 × 14 × 24 cm','PETG','14 h',['Diseño helicoidal translúcido','Portalámpara E27 incluido'],['blanco','dorado','natural']],
+ ['l3','luminaria','Pantalla colgante Voronoi',41000,'30 × 30 × 28 cm','PLA','22 h',['Sombras orgánicas en paredes','Para lámpara colgante estándar'],['blanco','negro','dorado']],
+ ['l4','luminaria','Lámpara hongo LED',23500,'12 × 12 × 16 cm','PLA','9 h',['Sombrero translúcido','LED cálido USB'],['blanco','rojo','natural']],
+ ['l5','luminaria','Cartel luminoso con nombre',29000,'40 × 3 × 12 cm','PLA','11 h',['Tu nombre o marca con LED','Para pared o escritorio'],['blanco','negro','dorado']],
+ ['o1','organizadores','Organizador de escritorio modular',14500,'20 × 12 × 9 cm','PLA','8 h',['Módulos que encastran entre sí','Lápices, tarjetas y celular'],['blanco','negro','madera']],
+ ['o2','organizadores','Soporte para auriculares',11000,'12 × 10 × 26 cm','PETG','7 h',['Base antideslizante','Pasacable integrado'],['negro','blanco','azul']],
+ ['o3','organizadores','Caja hexagonal con tapa',9800,'11 × 11 × 8 cm','PLA','5 h',['Tapa a presión','Apilable'],['dorado','blanco','rosa']],
+ ['o4','organizadores','Especiero giratorio',16800,'18 × 18 × 20 cm','PETG','10 h',['Para 8 frascos','Base que gira 360°'],['blanco','negro','madera']],
+ ['o5','organizadores','Panel de herramientas de pared',12400,'30 × 4 × 20 cm','PETG','8 h',['Ganchos intercambiables','Tornillos incluidos'],['negro','azul']],
+ ['n1','navidad','Set de 6 esferas caladas',15600,'8 cm de diámetro c/u','PLA','9 h',['Livianas, no se rompen','Incluye colgante'],['rojo','dorado','blanco','verde']],
+ ['n2','navidad','Estrella punta de árbol',8900,'18 × 4 × 20 cm','PLA','4 h',['Encastre universal para punta','Opción con LED'],['dorado','blanco']],
+ ['n3','navidad','Pesebre minimalista',22000,'24 × 10 × 14 cm','PLA','12 h',['7 figuras','Estilo geométrico'],['natural','blanco','madera']],
+ ['n4','navidad','Arbolito de escritorio',13900,'12 × 12 × 22 cm','PLA','8 h',['Se arma en 5 niveles','Opción con luces'],['verde','blanco','dorado']],
+ ['n5','navidad','Calendario de adviento',34000,'35 × 8 × 30 cm','PLA','20 h',['24 cajitas con número','Reutilizable cada año'],['rojo','verde','natural']],
+ ['c1','nino','Kit 5 dinosaurios',16500,'8 a 12 cm c/u','PLA','10 h',['5 especies distintas','Bordes redondeados'],['verde','azul','violeta','rojo']],
+ ['c2','nino','Llavero con nombre',4500,'7 × 3 × 0,4 cm','PLA','1 h',['Personalizado con el nombre','Dos colores'],['azul','rosa','violeta','verde']],
+ ['c3','nino','Lanzador de avioncitos',13800,'22 × 6 × 10 cm','PLA + TPU','7 h',['Lanza a más de 5 metros','Incluye 2 avioncitos'],['rojo','azul']],
+ ['c4','nino','Fidget spinners x3',7200,'7 cm c/u','PLA','3 h',['Giran con rulemán','Tres diseños'],['azul','violeta','verde','rojo']],
+ ['c5','nino','Mini set de construcción',19800,'60 piezas','PLA','14 h',['Bloques encastrables','Caja de guardado'],['rojo','azul','verde']],
+ ['m1','madre','Maceta con frase personalizada',12900,'10 × 10 × 11 cm','PLA','6 h',['Frase en relieve a elección','Con plato'],['rosa','blanco','dorado']],
+ ['m2','madre','Portarretrato litofanía',19500,'15 × 10 × 4 cm','PLA','9 h',['Tu foto en relieve, se ve con luz','Base con LED'],['blanco']],
+ ['m3','madre','Joyero flor',15200,'14 × 14 × 6 cm','PLA','7 h',['Pétalos con compartimentos','Tapa giratoria'],['rosa','dorado','violeta']],
+ ['m4','madre','Soporte de celular con nombre',9900,'9 × 10 × 12 cm','PLA','4 h',['Nombre en el frente','Pasa cargador'],['rosa','blanco','violeta']],
+ ['m5','madre','Anillero corazón',4900,'8 × 8 × 5 cm','PLA','2 h',['Para anillos y aros','Acabado brillante'],['rosa','dorado','blanco']],
+ ['j1','jardineria','Maceta autorregante',13500,'14 × 14 × 15 cm','PETG','9 h',['Depósito de agua inferior','Indicador de nivel'],['blanco','verde','negro']],
+ ['j2','jardineria','Carteles para plantas x10',4700,'10 × 2,5 cm c/u','PETG','3 h',['Resisten sol y riego','Nombres a elección'],['blanco','verde','madera']],
+ ['j3','jardineria','Comedero para pájaros',17200,'16 × 16 × 20 cm','PETG','11 h',['Techo desmontable para cargar','Para colgar de rama'],['madera','verde','natural']],
+ ['j4','jardineria','Regadera mini',8800,'18 × 7 × 12 cm','PETG','5 h',['Para suculentas e interior','Pico fino'],['verde','blanco','azul']],
+ ['j5','jardineria','Macetas colgantes x3',24500,'12 cm de diámetro c/u','PETG','15 h',['Con cuerda incluida','Drenaje inferior'],['blanco','natural','verde']],
+ ['h1','hogar','Portallaves de pared',9900,'25 × 4 × 10 cm','PLA','5 h',['5 ganchos y estante','Tornillos incluidos'],['negro','blanco','madera']],
+ ['h2','hogar','Posavasos geométricos x4',7500,'10 × 10 × 0,6 cm','PLA','4 h',['Con soporte','Base antideslizante'],['negro','dorado','blanco']],
+ ['h3','hogar','Soporte para celular y tablet',8600,'9 × 10 × 12 cm','PLA','4 h',['Ángulo regulable','Pasa cargador'],['negro','blanco','azul']],
+ ['h4','hogar','Dispenser de jabón',11500,'8 × 8 × 18 cm','PETG','6 h',['Válvula estándar incluida','Apto para baño y cocina'],['blanco','negro','verde']],
+ ['h5','hogar','Ganchos de pared x6',4600,'4 × 3 × 6 cm c/u','PETG','2 h',['Con cinta doble faz','Soportan hasta 2 kg'],['blanco','negro','madera']]];
+const OFF = {d1:15,l1:20,l3:10,o1:10,n1:10,n5:15,c1:10,m1:10,m2:15,j1:15,h2:20,h4:10};
+const PERS = ['c2','m1','m2','m4','j2','l5'];
+const SHIP = [['retiro','Retiro en el taller','Coordinamos día y horario',0],['reparto','Reparto propio','Zonas de reparto propio',0],['correo','Correo / transporte','A todo el país, 3 a 6 días hábiles',null]];
+const STEPS = ['Recibido','En impresión','Control de calidad','En camino','Entregado'];
+const MATS = [['PLA','PLA'],['PETG','PETG'],['TPU','TPU flexible']];
+const MATDESC = {PLA:'Plástico de origen vegetal, rígido y con muy buen acabado. Ideal para uso en interiores.',PETG:'Más resistente al calor, la humedad y los golpes. Apto para exterior y contacto con agua.',TPU:'Combina partes rígidas de PLA con piezas flexibles de TPU, tipo goma, que no se quiebran.'};
+const CARE = {PLA:'Evitá dejarlo al sol directo o dentro del auto: se ablanda con mucho calor. Se limpia con un paño húmedo.',PETG:'Se lava con agua y jabón neutro. Aguanta sol y lluvia sin perder el color.',TPU:'Se limpia con un paño húmedo. Evitá dejarlo al sol directo.'};
+const GAL = [['Vista principal','tint',200,58],['Detalle de la textura','#2A2419',380,90],['En uso','#E9E1CF',150,44],['Medidas','#FFFFFF',170,50]];
+const SLIDES = [
+ {tag:'Nuevo',title:'Diseños que salen de la impresora a tu casa',text:'Juguetes, lámparas, organizadores y regalos impresos en 3D a pedido, en el color que elijas.',cta:'Ver luminaria',cat:'luminaria',bg:'#2A2419',fg:'#FFFFFF',cube:'#D4A72C'},
+ {tag:'Navidad',title:'Armá tu árbol con piezas únicas',text:'Esferas caladas, estrellas y pesebres. Pedilos con anticipación.',cta:'Ver Navidad',cat:'navidad',bg:'#F7E1DC',fg:'#2A2419',cube:'#C8372D'},
+ {tag:'Jardín',title:'Macetas que se riegan solas',text:'Diseños resistentes al sol en PETG, ideales para interior y balcón.',cta:'Ver jardinería',cat:'jardineria',bg:'#E3EFDF',fg:'#2A2419',cube:'#3E8E5A'}];
+const fmt = n => '$ ' + Math.round(n).toLocaleString('es-AR');
+const prod = id => P.find(p => p[0] === id);
+const catOf = id => CATS.find(c => c[0] === id);
+const matKey = m => m.includes('TPU') ? 'TPU' : m.includes('PETG') ? 'PETG' : 'PLA';
+const oldPrice = p => OFF[p[0]] ? Math.round(p[3] / (1 - OFF[p[0]] / 100) / 100) * 100 : 0;
+const NOF = {fShip:false,fRetiro:false,fPers:false,mats:[],fColor:null,pmin:'',pmax:'',sort:'rel'};
+
+class Component extends DCLogic {
+ constructor(...a){ super(...a); this.state = {view:'home',cat:'jugueteria',q:'',sel:null,color:null,size:'M',qty:1,txt:'',added:false,thumb:0,cart:[],ship:'reparto',cp:'',name:'',phone:'',addr:'',err:'',orders:[],slide:0,seq:1001,promo:false,qs:{},revs:{},qDraft:'',rDraft:'',rStars:5,...NOF}; }
+ componentDidMount(){ this.t = setInterval(() => this.setState({slide:(this.state.slide + 1) % 3}), 6000); }
+ componentWillUnmount(){ clearInterval(this.t); }
+ openCat(c){ this.setState({view:'list',cat:c,q:'',sel:null,promo:false,...NOF}); }
+ openProd(p){ this.setState({view:'product',cat:p[1],sel:p[0],color:p[8][0],qty:1,txt:'',added:false,thumb:0,qDraft:'',rDraft:'',rStars:5}); }
+ card(p){ const o = OFF[p[0]] || 0;
+  return {name:p[2],desc:p[7].join('. ') + '.',price:fmt(p[3]),old:fmt(oldPrice(p)),off:o + '% OFF',hasOff:!!o,hex:COL[p[8][0]][1],tint:catOf(p[1])[3],
+   swatches:p[8].map(k => ({hex:COL[k][1]})),free:true,retiro:parseInt(p[6]) <= 6,pers:PERS.includes(p[0]),open:() => this.openProd(p),
+   add:n => this.setState({cart:[...this.state.cart, {id:p[0],name:p[2],color:p[8][0],txt:'',qty:n,unit:p[3],h:parseInt(p[6])}]})}; }
+ lineAdd(){ const s = this.state, p = prod(s.sel);
+  return {id:p[0],name:p[2],color:s.color,txt:s.txt,qty:s.qty,unit:p[3],h:parseInt(p[6])}; }
+ shipCost(){ const s = this.state, o = SHIP.find(x => x[0] === s.ship);
+  if (o[3] !== null) return o[3]; return /^\d{4}$/.test(s.cp) ? 7900 : null; }
+ renderVals(){
+  const s = this.state, set = o => () => this.setState(o);
+  const inCat = s.view === 'list' || s.view === 'product';
+  const q = s.q.trim().toLowerCase();
+  const promo = s.promo && !q;
+  const base = q ? P.filter(p => (p[2] + ' ' + catOf(p[1])[1] + ' ' + p[7].join(' ')).toLowerCase().includes(q)) : promo ? P.filter(p => p[3] < 5000) : P.filter(p => p[1] === s.cat);
+  const cats = CATS.map(c => { const on = inCat && !q && !(promo && s.view === 'list') && s.cat === c[0];
+   return {name:c[1],desc:c[2],tint:c[3],hex:c[4],count:P.filter(p => p[1] === c[0]).length,open:() => this.openCat(c[0]),
+    navColor:on ? '#F2D27A' : '#F4EEDF',navLine:on ? '#F2D27A' : 'transparent',sideBg:on ? '#F6EBCB' : 'transparent',sideWeight:on ? '800' : '600'}; });
+  const mn = parseInt(s.pmin) || 0, mx = parseInt(s.pmax) || Infinity;
+  let list = base.filter(p => (!s.fShip || p[3] >= 15000) && (!s.fRetiro || parseInt(p[6]) <= 6) && (!s.fPers || PERS.includes(p[0]))
+   && (!s.mats.length || s.mats.includes(matKey(p[5]))) && (!s.fColor || p[8].includes(s.fColor)) && p[3] >= mn && p[3] <= mx);
+  if (s.sort === 'asc') list = [...list].sort((a, b) => a[3] - b[3]);
+  if (s.sort === 'desc') list = [...list].sort((a, b) => b[3] - a[3]);
+  if (s.sort === 'off') list = [...list].sort((a, b) => (OFF[b[0]] || 0) - (OFF[a[0]] || 0));
+  const colorsHere = [...new Set(base.flatMap(p => p[8]))];
+  const tog = (label, key) => ({label, on:s[key], toggle:set({[key]:!s[key]}), track:s[key] ? '#9A7414' : '#CFC6B4', side:s[key] ? 'flex-end' : 'flex-start'});
+  const catRow = catOf(s.cat);
+  const sl = SLIDES[s.slide];
+  let sel = null, related = [];
+  if (s.sel) { const p = prod(s.sel), c = COL[s.color], g = GAL[s.thumb], cr = catOf(p[1]), mk = matKey(p[5]);
+   const unit = p[3], o = OFF[p[0]] || 0;
+   const qs = s.qs[p[0]] || [{q:'¿Se puede pedir en un color que no está en la lista?',a:'¡Sí! Escribinos por WhatsApp y vemos qué filamentos tenemos. (Pregunta de ejemplo)'}];
+   const rv = s.revs[p[0]] || [{n:'[Nombre del cliente]',s:5,t:'[Reseña de ejemplo: acá aparece la opinión de un cliente real.]'}];
+   const avg = rv.reduce((a, r) => a + r.s, 0) / rv.length;
+   const stars = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+   sel = {name:p[2],catName:cr[1],catUpper:cr[1].toUpperCase(),dims:p[4],hex:c[1],colorName:c[0],pers:PERS.includes(p[0]),
+    total:fmt(unit * s.qty),old:fmt(oldPrice(p) * s.qty),
+    questions:qs.map(x => ({q:x.q,a:x.a || 'Respuesta pendiente: te avisamos por WhatsApp cuando respondamos.'})),
+    reviews:rv.map(r => ({n:r.n,t:r.t,st:stars(r.s)})), avg:avg.toFixed(1).replace('.', ','), avgStars:stars(Math.round(avg)), revCount:rv.length + (rv.length === 1 ? ' reseña' : ' reseñas'),
+    pick:[1, 2, 3, 4, 5].map(n => ({label:n + ' estrellas',color:n <= s.rStars ? '#C9A227' : '#CFC6B4',pick:set({rStars:n})})),
+    ask:() => { if (!s.qDraft.trim()) return; this.setState({qs:{...s.qs,[p[0]]:[{q:s.qDraft.trim(),a:''}, ...qs]},qDraft:''}); },
+    review:() => { if (!s.rDraft.trim()) return; this.setState({revs:{...s.revs,[p[0]]:[{n:s.name.trim() || 'Vos',s:s.rStars,t:s.rDraft.trim()}, ...rv]},rDraft:'',rStars:5}); },off:o + '% OFF',hasOff:!!o,
+    unitNote:s.qty > 1 ? fmt(unit) + ' c/u · precio de ejemplo' : 'Precio de ejemplo',
+    galBg:g[1] === 'tint' ? cr[3] : g[1],galSize:g[2],galLabel:g[0],isMeasure:s.thumb === 3,
+    thumbs:GAL.map((x, i) => ({label:x[0],bg:x[1] === 'tint' ? cr[3] : x[1],size:x[3],border:i === s.thumb ? '#2A2419' : '#E6D9B8',pick:set({thumb:i})})),
+    swatches:p[8].map(k => ({name:COL[k][0],hex:COL[k][1],ring:k === s.color ? '3px' : '1px',pick:set({color:k,added:false})})),
+    shipLine:'Envío GRATIS',
+    shipSub:'Con reparto propio en nuestras zonas. Correo a todo el país según tu código postal.',
+    pickLine:parseInt(p[6]) <= 6 ? '¡Retiralo YA! Hay en stock' : 'Listo para retirar en ' + Math.max(1, Math.ceil(parseInt(p[6]) / 8)) + ' días hábiles',
+    tech:[
+     {g:'Medidas',rows:[{k:'Dimensiones',v:p[4]}]},
+     {g:'Acabado',rows:[{k:'Colores disponibles',v:p[8].map(k => COL[k][0]).join(', ')},{k:'Personalizable',v:PERS.includes(p[0]) ? 'Sí' : 'No'}]},
+     {g:'Envío',rows:[{k:'Envío gratis',v:'Sí'},{k:'Retiro inmediato',v:parseInt(p[6]) <= 6 ? 'Sí' : 'No'}]}],
+    desc:[{t:'Diseño',d:p[7].join('. ') + '.'},{t:'Material',d:MATDESC[mk]},{t:'Cuidados',d:CARE[mk]},
+     {t:'Producción y envío',d:'Se imprime a pedido en el color que elijas. Lleva unas ' + p[6] + ' de impresión más el control de calidad, y después lo enviamos o lo retirás en el taller.'}]};
+   related = P.filter(x => x[1] === p[1] && x[0] !== p[0]).slice(0, 4).map(x => this.card(x)); }
+  const sub = s.cart.reduce((a, l) => a + l.unit * l.qty, 0);
+  const sc = this.shipCost();
+  const tot = sub + (sc || 0);
+  const hours = s.cart.reduce((a, l) => a + l.h * l.qty, 0);
+  return {
+   q:s.q, hasQuery:!!s.q, txt:s.txt, qty:s.qty, added:s.added, name:s.name, phone:s.phone, addr:s.addr, cp:s.cp, err:s.err, hasErr:!!s.err, sort:s.sort, pmin:s.pmin, pmax:s.pmax,
+   cats, slide:{...sl, go:() => this.openCat(sl.cat)}, slideBg:sl.bg, slideFg:sl.fg,
+   dots:SLIDES.map((x, i) => ({label:'Ir a promoción ' + (i + 1),w:i === s.slide ? '28px' : '10px',bg:i === s.slide ? '#D4A72C' : 'rgba(255,255,255,.75)',go:set({slide:i})})),
+   prevSlide:set({slide:(s.slide + 2) % 3}), nextSlide:set({slide:(s.slide + 1) % 3}),
+   perks:[
+    {t:'Productos por menos de $5.000',d:'Regalitos y accesorios a precio bajo',cta:'Ver productos',icon:'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',go:() => this.setState({view:'list',q:'',sel:null,promo:true,...NOF})},
+    {t:'Atención personalizada',d:'Te asesoramos con medidas y colores',cta:'Consultá 24 h',icon:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',go:set({view:'cart'})},
+    {t:'Envíos a todo el país',d:'Correo, transporte y reparto propio',cta:'Seguir mis envíos',icon:'M3 6h11v10H3zM14 9h4l3 3v4h-7M7 18a2 2 0 1 0 0 .01M17 18a2 2 0 1 0 0 .01',go:set({view:'envios'})}],
+   featured:['l1','d1','m2','j1'].map(id => this.card(prod(id))),
+   isHome:s.view === 'home', isList:s.view === 'list', isProduct:s.view === 'product' && !!sel, isCart:s.view === 'cart', isEnvios:s.view === 'envios',
+   listTitle:q ? 'Resultados para “' + s.q + '”' : promo ? 'Productos por menos de $5.000' : catRow[1], listCrumb:q ? 'Búsqueda' : promo ? 'Menos de $5.000' : catRow[1], resultCount:list.length,
+   listProducts:list.map(p => this.card(p)), noResults:list.length === 0,
+   toggles:[tog('Retiro inmediato','fRetiro'), tog('Personalizable','fPers')],
+   matOpts:MATS.map(m => ({label:m[1],count:base.filter(p => matKey(p[5]) === m[0]).length,on:s.mats.includes(m[0]),
+    toggle:() => this.setState({mats:s.mats.includes(m[0]) ? s.mats.filter(x => x !== m[0]) : [...s.mats, m[0]]})})),
+   colorOpts:colorsHere.map(k => ({name:COL[k][0],hex:COL[k][1],ring:s.fColor === k ? '3px' : '1px',toggle:set({fColor:s.fColor === k ? null : k})})),
+   anyFilter:s.fShip || s.fRetiro || s.fPers || s.mats.length > 0 || !!s.fColor || !!s.pmin || !!s.pmax,
+   clearFilters:set({...NOF, sort:s.sort}),
+   onSort:e => this.setState({sort:e.target.value}),
+   onPmin:e => this.setState({pmin:e.target.value.replace(/\D/g, '')}), onPmax:e => this.setState({pmax:e.target.value.replace(/\D/g, '')}),
+   sel:sel || {thumbs:[],swatches:[],tech:[],desc:[],questions:[],reviews:[],pick:[]}, related,
+   qDraft:s.qDraft, rDraft:s.rDraft, onQ:e => this.setState({qDraft:e.target.value}), onR:e => this.setState({rDraft:e.target.value}),
+   backToCat:() => this.openCat(s.cat),
+   onSearch:e => this.setState({q:e.target.value,view:e.target.value ? 'list' : 'home',sel:null,promo:false}),
+   clearSearch:set({q:'',view:'home',sel:null}), onTxt:e => this.setState({txt:e.target.value}),
+   onName:e => this.setState({name:e.target.value,err:''}), onPhone:e => this.setState({phone:e.target.value,err:''}),
+   onAddr:e => this.setState({addr:e.target.value,err:''}), onCp:e => this.setState({cp:e.target.value.replace(/\D/g, '').slice(0, 4),err:''}),
+   qtyDown:set({qty:Math.max(1, s.qty - 1),added:false}), qtyUp:set({qty:s.qty + 1,added:false}),
+   addToCart:() => this.setState({cart:[...s.cart, this.lineAdd()],added:true}),
+   orderNow:() => this.setState({cart:[...s.cart, this.lineAdd()],view:'cart',sel:null}),
+   goHome:set({view:'home',q:'',sel:null}), goCart:set({view:'cart'}), goEnvios:set({view:'envios'}),
+   cartCount:s.cart.reduce((a, l) => a + l.qty, 0), cartEmpty:s.cart.length === 0, cartFull:s.cart.length > 0,
+   cartRows:s.cart.map((l, i) => ({name:l.name,hex:COL[l.color][1],sub:fmt(l.unit * l.qty),
+    detail:COL[l.color][0] + ' · x' + l.qty + (l.txt ? ' · “' + l.txt + '”' : ''),
+    remove:() => this.setState({cart:s.cart.filter((x, j) => j !== i)})})),
+   shipOpts:SHIP.map(o => ({name:o[1],desc:o[2],price:o[3] === null ? (sc !== null && s.ship === 'correo' ? fmt(sc) : 'Ingresá tu CP') : o[3] === 0 ? 'Gratis' : fmt(o[3]),
+    border:o[0] === s.ship ? '#2A2419' : '#E6D9B8',bg:o[0] === s.ship ? '#F6EBCB' : '#FFFFFF',pick:set({ship:o[0],err:''})})),
+   needsAddr:s.ship !== 'retiro', subtotal:fmt(sub), shipCost:sc === null ? 'Ingresá tu CP' : sc === 0 ? 'Gratis' : fmt(sc), total:fmt(tot),
+   prodDays:hours > 24 ? Math.ceil(hours / 12) + ' días hábiles' : '1 a 2 días hábiles',
+   confirm:() => {
+    if (!s.name.trim() || !s.phone.trim()) return this.setState({err:'Completá nombre y teléfono.'});
+    if (s.ship !== 'retiro' && !s.addr.trim()) return this.setState({err:'Completá la dirección de entrega.'});
+    if (s.ship === 'correo' && sc === null) return this.setState({err:'Ingresá un código postal de 4 dígitos.'});
+    const o = {id:'#3D-' + s.seq,summary:s.cart.map(l => l.name + ' x' + l.qty).join(', '),total:fmt(tot),method:SHIP.find(x => x[0] === s.ship)[1],step:0};
+    this.setState({orders:[o, ...s.orders],cart:[],view:'envios',seq:s.seq + 1,err:''}); },
+   noOrders:s.orders.length === 0,
+   orderRows:s.orders.map((o, i) => ({...o,status:STEPS[o.step],
+    steps:STEPS.map((l, k) => ({label:l,bar:k <= o.step ? '#D4A72C' : '#EFE6D2',weight:k === o.step ? '800' : '400',color:k <= o.step ? '#2A2419' : '#6B5E45'})),
+    advance:() => this.setState({orders:s.orders.map((x, j) => j === i ? {...x, step:Math.min(4, x.step + 1)} : x)})}))
+  };
+ }
+}
+</script>
+</body>
+</html>

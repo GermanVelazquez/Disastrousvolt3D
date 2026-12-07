@@ -1,0 +1,7 @@
+{
+  "name": "@dv/ui",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./tailwind-preset.cjs",
+  "exports": { "./tailwind-preset": "./tailwind-preset.cjs" }
+}

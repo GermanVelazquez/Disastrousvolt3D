@@ -1,0 +1,9 @@
+id,nombre,descripcion,color_fondo,color_acento,orden,activa
+jugueteria,Juguetería,"Articulados, encastres y más",#E8F0FA,#2F5FA8,1,SI
+luminaria,Luminaria,Lámparas y veladores,#FFF4D6,#C9A227,2,SI
+organizadores,Organizadores,"Escritorio, cocina y taller",#EEF4EC,#3E8E5A,3,SI
+navidad,Navidad,Adornos y pesebres,#FBE9E7,#C8372D,4,SI
+nino,Día del Niño,Regalos para los más chicos,#F1EAFA,#7B4FB3,5,SI
+madre,Día de la Madre,Regalos personalizados,#FCEAF0,#E48FA8,6,SI
+jardineria,Jardinería,Macetas y accesorios,#EAF3E6,#3E8E5A,7,SI
+hogar,Hogar,Deco y soluciones útiles,#F3ECE2,#A0764A,8,SI

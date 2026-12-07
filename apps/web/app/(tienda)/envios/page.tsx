@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { EntregaCard } from "@/components/EntregaCard";
+import { getCatalog } from "@/lib/catalog";
+import { linkWhatsApp } from "@/lib/whatsapp";
+
+export const metadata: Metadata = { title: "Envíos" };
+
+export default function EnviosPage() {
+  const { entregas, config } = getCatalog();
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <h1 className="m-0 font-titulo text-[28px] font-extrabold">Envíos</h1>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[...entregas].sort((a, b) => a.orden - b.orden).map((e) => <EntregaCard key={e.id} entrega={e} />)}
+      </div>
+      <p className="m-0 whitespace-pre-line leading-relaxed text-texto-2">{config.textoEnvios}</p>
+      <a
+        href={linkWhatsApp(config.whatsappNumero, "¡Hola! Quiero consultar por los envíos.")}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex min-h-[50px] w-fit items-center rounded-xl bg-dorado px-6 font-extrabold text-texto hover:bg-dorado-hover"
+      >
+        Consultar por WhatsApp
+      </a>
+    </div>
+  );
+}

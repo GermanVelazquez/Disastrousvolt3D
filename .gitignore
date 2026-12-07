@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+data/catalog.json
+apps/web/public/fotos/
+.dev.vars
+.wrangler/
+data/fotos-fuentes.json

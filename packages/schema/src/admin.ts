@@ -1,0 +1,209 @@
+/**
+ * Contrato del panel de administración (/api/admin/*) y del registro de pedidos (/api/pedidos).
+ * Lo comparten las funciones de Cloudflare (back) y el panel /admin y el carrito (front).
+ *
+ * Endpoints (JSON; errores: `ErrorApi` con 400 validación, 401/403 acceso, 404 no existe, 409 conflicto):
+ *   POST   /api/admin/login                      ← LoginSchema { usuario, clave } → { usuario } + cookie `dv_sesion` (401, 429 bloqueado, 503 sin configurar)
+ *   POST   /api/admin/logout                     → 200, borra la cookie
+ *   GET    /api/admin/yo                         → { usuario: string }
+ *   GET    /api/admin/productos                  → ProductoAdmin[]   (incluye pausados)
+ *   GET    /api/admin/productos/:id              → ProductoAdmin
+ *   PUT    /api/admin/productos/:id              ← ProductoEntrada (crea o reemplaza; id del body = :id) → ProductoAdmin
+ *   PATCH  /api/admin/productos/:id              ← { activo: boolean }  (pausar / activar) → ProductoAdmin
+ *   DELETE /api/admin/productos/:id              → 204 (borra también sus fotos de R2)
+ *   GET    /api/admin/categorias | colores | entregas         → lista
+ *   PUT    /api/admin/categorias/:id | colores/:id | entregas/:id  ← *Entrada → objeto guardado
+ *   DELETE /api/admin/categorias/:id | colores/:id | entregas/:id  → 204, o 409 si está en uso
+ *   GET    /api/admin/banners                    → BannerAdmin[]
+ *   POST   /api/admin/banners                    ← BannerEntrada → BannerAdmin
+ *   PUT    /api/admin/banners/:id                ← BannerEntrada → BannerAdmin
+ *   DELETE /api/admin/banners/:id                → 204
+ *   GET    /api/admin/config                     → ConfigAdmin
+ *   PUT    /api/admin/config                     ← ConfigAdmin → ConfigAdmin
+ *   POST   /api/admin/fotos?producto=:id         ← bytes image/webp|jpeg|png (máx. 5 MB) → FotoSubida
+ *   POST   /api/admin/fotos?banner=1             ← ídem, clave `banners/<uuid>.<ext>` → FotoSubida
+ *          (la foto del banner se asocia al guardar el banner con esa `imagen`; al cambiarla o borrar el
+ *           banner, la foto anterior se borra de R2)
+ *          (la foto queda asociada recién cuando se guarda el producto con esa clave en `fotos`;
+ *           al guardar un producto, las claves `productos/:id/...` que ya no figuran se borran de R2)
+ *   GET    /api/admin/pedidos?estado=&q=         → PedidoAdmin[] (más nuevos primero, máx. 200)
+ *   PATCH  /api/admin/pedidos/:numero            ← PedidoCambio → PedidoAdmin
+ *   POST   /api/admin/publicar                   → PublicarRespuesta
+ *   POST   /api/pedidos  (público)               ← CrearPedido → PedidoCreado
+ */
+import { z } from "zod";
+import { CategoriaSchema, ColorSchema, EntregaSchema, MATERIALES } from "./catalogo";
+import { OpcionEnvioSchema } from "./envios";
+
+const id = z.string().regex(/^[a-z0-9-]+$/, "solo minúsculas, números y guiones");
+const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "color hexadecimal tipo #AABBCC");
+const texto = (max: number) => z.string().trim().max(max);
+
+export const LoginSchema = z.object({ usuario: z.string().trim().min(1).max(100), clave: z.string().min(1).max(200) });
+export type Login = z.infer<typeof LoginSchema>;
+
+export const ErrorApiSchema = z.object({ error: z.string(), detalles: z.array(z.string()).optional() });
+export type ErrorApi = z.infer<typeof ErrorApiSchema>;
+
+/** Clave de R2 (`productos/<id>/<uuid>.webp`) o link http(s) externo. Orden = orden de la lista. */
+export const ClaveFotoSchema = z.string().regex(/^(https?:\/\/\S+|productos\/[a-z0-9-]+\/[\w-]+\.(webp|jpg|jpeg|png))$/);
+/** Clave de R2 de la foto de un banner. */
+export const ClaveBannerSchema = z.string().regex(/^banners\/[\w-]+\.(webp|jpg|jpeg|png)$/);
+
+export const ProductoEntradaSchema = z.object({
+  id,
+  /** Categorías del producto, la principal primero (mínimo una). Aparece en el listado de cada una. */
+  categorias: z.array(id).min(1, "elegí al menos una categoría").max(10),
+  titulo: texto(120).min(1),
+  descripcionCorta: texto(200),
+  descripcion: texto(4000),
+  precio: z.number().int().positive(),
+  precioAnterior: z.number().int().positive().nullable(),
+  material: z.enum(MATERIALES),
+  colores: z.array(id).min(1, "elegí al menos un color"),
+  personalizable: z.boolean(),
+  retiroInmediato: z.boolean(),
+  destacado: z.boolean(),
+  dimensiones: texto(120),
+  pesoKg: z.number().positive().nullable(),
+  paqueteCm: z.object({ alto: z.number().positive(), ancho: z.number().positive(), largo: z.number().positive() }).nullable(),
+  fotos: z.array(ClaveFotoSchema).max(12),
+  orden: z.number().int(),
+  /** false = pausado: no se muestra en la tienda después de publicar. */
+  activo: z.boolean(),
+}).refine((p) => p.precioAnterior === null || p.precioAnterior > p.precio, {
+  message: "el precio anterior tiene que ser mayor que el precio",
+  path: ["precioAnterior"],
+});
+export type ProductoEntrada = z.infer<typeof ProductoEntradaSchema>;
+
+export type ProductoAdmin = ProductoEntrada & {
+  /** URLs listas para <img>, en el mismo orden que `fotos`. */
+  fotosUrl: string[];
+  creado: string;
+  actualizado: string;
+};
+
+export const CategoriaEntradaSchema = CategoriaSchema.extend({ activa: z.boolean() });
+export type CategoriaEntrada = z.infer<typeof CategoriaEntradaSchema>;
+export type CategoriaAdmin = CategoriaEntrada & { productos: number };
+
+export const ColorEntradaSchema = ColorSchema;
+export type ColorEntrada = z.infer<typeof ColorEntradaSchema>;
+export type ColorAdmin = ColorEntrada & { productos: number };
+
+export const EntregaEntradaSchema = EntregaSchema.extend({ activa: z.boolean() });
+export type EntregaEntrada = z.infer<typeof EntregaEntradaSchema>;
+
+/** Un banner es una foto (lo normal) con texto y botón opcionales; sin foto necesita título. */
+export const BannerEntradaSchema = z
+  .object({
+    imagen: ClaveBannerSchema.nullable(),
+    etiqueta: texto(40),
+    titulo: texto(120),
+    texto: texto(300),
+    boton: texto(40),
+    /** Categoría a la que lleva; null = sin link. */
+    categoria: id.nullable(),
+    colorFondo: hex,
+    colorTexto: hex,
+    orden: z.number().int(),
+    activo: z.boolean(),
+  })
+  .refine((b) => b.imagen !== null || b.titulo.length > 0, { message: "subí una foto o escribí un título", path: ["imagen"] })
+  .refine((b) => b.boton.length === 0 || b.categoria !== null, { message: "un botón necesita una categoría a la que llevar", path: ["categoria"] });
+export type BannerEntrada = z.infer<typeof BannerEntradaSchema>;
+export type BannerAdmin = BannerEntrada & { id: number; imagenUrl: string | null };
+
+/** Claves de la tabla config (mismas que la hoja Config). Vacío = sin valor. */
+export const CLAVES_CONFIG = [
+  "nombre_tienda",
+  "whatsapp_numero",
+  "horario_atencion",
+  "instagram_url",
+  "texto_envios",
+  "beneficio_1_titulo",
+  "beneficio_1_texto",
+  "beneficio_2_titulo",
+  "beneficio_2_texto",
+  "beneficio_3_titulo",
+  "beneficio_3_texto",
+  "cp_origen",
+] as const;
+export const ConfigAdminSchema = z
+  .object(Object.fromEntries(CLAVES_CONFIG.map((k) => [k, texto(2000)])) as Record<(typeof CLAVES_CONFIG)[number], z.ZodString>)
+  .superRefine((c, ctx) => {
+    if (!/^\d{8,15}$/.test(c.whatsapp_numero)) ctx.addIssue({ code: "custom", path: ["whatsapp_numero"], message: "solo dígitos con código de país, ej. 5492657706208" });
+    if (!c.nombre_tienda) ctx.addIssue({ code: "custom", path: ["nombre_tienda"], message: "obligatorio" });
+    if (c.cp_origen && !/^\d{4}$/.test(c.cp_origen)) ctx.addIssue({ code: "custom", path: ["cp_origen"], message: "código postal de 4 dígitos" });
+    if (c.instagram_url && !/^https?:\/\//.test(c.instagram_url)) ctx.addIssue({ code: "custom", path: ["instagram_url"], message: "tiene que empezar con https://" });
+  });
+export type ConfigAdmin = z.infer<typeof ConfigAdminSchema>;
+
+export type FotoSubida = { clave: string; url: string };
+
+export const ESTADOS_PEDIDO = ["nuevo", "pagado", "en-impresion", "enviado", "entregado", "cancelado"] as const;
+export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
+export const ETIQUETA_ESTADO: Record<EstadoPedido, string> = {
+  nuevo: "Nuevo",
+  pagado: "Pagado",
+  "en-impresion": "En impresión",
+  enviado: "Enviado",
+  entregado: "Entregado",
+  cancelado: "Cancelado",
+};
+
+export const PedidoCambioSchema = z
+  .object({ estado: z.enum(ESTADOS_PEDIDO).optional(), notaInterna: texto(2000).optional() })
+  .refine((c) => c.estado !== undefined || c.notaInterna !== undefined, "nada para cambiar");
+export type PedidoCambio = z.infer<typeof PedidoCambioSchema>;
+
+export type PedidoItemAdmin = {
+  productoId: string;
+  titulo: string;
+  color: string;
+  texto: string;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+};
+export type PedidoAdmin = {
+  numero: number;
+  creado: string;
+  actualizado: string;
+  nombre: string;
+  entrega: string;
+  localidad: string;
+  cp: string;
+  consultas: string[];
+  consulta: string;
+  total: number;
+  envio: z.infer<typeof OpcionEnvioSchema> | null;
+  estado: EstadoPedido;
+  notaInterna: string;
+  items: PedidoItemAdmin[];
+};
+
+/** Pedido que manda el carrito. Los precios NO viajan: el servidor los toma de la base. */
+export const CrearPedidoSchema = z.object({
+  nombre: texto(80).min(1),
+  entregaId: id,
+  localidad: texto(80).default(""),
+  cp: texto(10).default(""),
+  /** Preguntas tildadas, ya en texto. */
+  consultas: z.array(texto(200)).max(10).default([]),
+  consulta: texto(1000).default(""),
+  items: z
+    .array(z.object({ productoId: id, colorId: id, texto: texto(30).default(""), cantidad: z.number().int().min(1).max(99) }))
+    .min(1)
+    .max(50),
+  envio: OpcionEnvioSchema.nullable().default(null),
+  /** Trampa para bots: tiene que llegar vacío. */
+  sitio: z.string().max(0).default(""),
+});
+export type CrearPedido = z.infer<typeof CrearPedidoSchema>;
+export type PedidoCreado = { numero: number; total: number };
+
+export type PublicarRespuesta =
+  | { estado: "publicando"; mensaje: string }
+  | { estado: "local"; mensaje: string };

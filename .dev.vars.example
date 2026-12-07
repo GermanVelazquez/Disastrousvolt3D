@@ -1,0 +1,28 @@
+# Variables de entorno para `wrangler pages dev` (copiá este archivo a `.dev.vars`; `.dev.vars` NO se sube al repo).
+# En producción se cargan en Cloudflare Pages → Settings → Variables and Secrets (como Secret).
+
+# ── Panel de administración ────────────────────────────────────────────────
+# SOLO LOCAL: deja entrar al panel sin usuario ni contraseña. Solo funciona si el host es
+# localhost o 127.0.0.1. NUNCA lo cargues en producción.
+ADMIN_LOCAL=1
+
+# Login real (producción). Se cargan como SECRETOS de Cloudflare, no acá (ver README):
+#   1) pnpm admin:clave  → imprime ADMIN_CLAVE_HASH y SESION_SECRETO (la contraseña tiene 12+ caracteres).
+#   2) npx wrangler pages secret put ADMIN_USUARIO / ADMIN_CLAVE_HASH / SESION_SECRETO --project-name disastrousvolt
+# Sin los tres, el panel responde 503 "panel sin configurar" (cerrado), salvo el modo local de arriba.
+#
+# Para PROBAR el login en tu compu: dejá las tres variables con valores de prueba (los del generador) y
+# BORRÁ o comentá ADMIN_LOCAL (si no, el modo local te deja pasar sin login). No pongas acá valores reales.
+ADMIN_USUARIO=
+ADMIN_CLAVE_HASH=
+SESION_SECRETO=
+
+# Deploy hook de Cloudflare Pages (secreto) que usa "Publicar cambios". Vacío = modo local (corré `pnpm build`).
+DEPLOY_HOOK_URL=
+
+# ── Envíos (Andreani; apagado por ahora: sin estos datos se consulta el envío por WhatsApp) ──
+ANDREANI_USUARIO=
+ANDREANI_CLAVE=
+ANDREANI_CLIENTE=
+ANDREANI_CONTRATO_DOMICILIO=
+ANDREANI_CONTRATO_SUCURSAL=
