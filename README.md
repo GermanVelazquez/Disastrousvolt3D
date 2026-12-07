@@ -107,9 +107,9 @@ Se hace una sola vez. Necesitás una cuenta de Cloudflare (gratis) y, recomendad
 4. **Tablas:** `npx wrangler d1 migrations apply DB --remote`. Nada más: **la base de producción empieza completamente vacía** (sin seed; `migrations-seed/seed.sql` es solo para desarrollo local y reemplazaría tus datos).
 5. **Proyecto de Pages:** en el panel de Cloudflare, Workers y Pages › Crear › Pages › Conectar a Git, elegí el repositorio. Build command `pnpm build`, output `apps/web/out`, directorio raíz `/`. Las conexiones a D1 y R2 salen de `wrangler.toml`.
 6. **Usuario y contraseña del panel:** corré `pnpm admin:clave`. Te pide la contraseña (mínimo 12 caracteres, se escribe sin mostrarse; también acepta `echo "clave" | pnpm admin:clave`) e imprime `ADMIN_CLAVE_HASH` y un `SESION_SECRETO` nuevo. No guarda nada en disco. Cargá los tres como **secretos** del proyecto (cada comando te pide el valor):
-   - `npx wrangler pages secret put ADMIN_USUARIO --project-name disastrousvolt` (el nombre de usuario que quieras)
-   - `npx wrangler pages secret put ADMIN_CLAVE_HASH --project-name disastrousvolt`
-   - `npx wrangler pages secret put SESION_SECRETO --project-name disastrousvolt`
+   - `npx wrangler pages secret put ADMIN_USUARIO --project-name disastrousvolt3d` (el nombre de usuario que quieras)
+   - `npx wrangler pages secret put ADMIN_CLAVE_HASH --project-name disastrousvolt3d`
+   - `npx wrangler pages secret put SESION_SECRETO --project-name disastrousvolt3d`
 
    (o en Settings › Variables and Secrets › *Secret*). Sin los tres el panel queda cerrado ("panel sin configurar"). Los secretos se aplican en el próximo despliegue.
 7. **Deploy hook:** en el proyecto de Pages, Settings › Builds › Deploy hooks › crear uno y copiar la URL.
@@ -135,7 +135,7 @@ Desarrollo local sin cambios: `pnpm sync` (sin `CF_PAGES`) sigue leyendo `sheet/
 ### Cambiar la contraseña (o cerrar todas las sesiones)
 
 1. `pnpm admin:clave` con la contraseña nueva.
-2. `npx wrangler pages secret put ADMIN_CLAVE_HASH --project-name disastrousvolt` y pegá el hash nuevo. Para **cerrar también las sesiones abiertas**, cargá además el `SESION_SECRETO` nuevo que imprimió (cambiarlo invalida todas las cookies). Cambiar `ADMIN_USUARIO` también las invalida.
+2. `npx wrangler pages secret put ADMIN_CLAVE_HASH --project-name disastrousvolt3d` y pegá el hash nuevo. Para **cerrar también las sesiones abiertas**, cargá además el `SESION_SECRETO` nuevo que imprimió (cambiarlo invalida todas las cookies). Cambiar `ADMIN_USUARIO` también las invalida.
 3. Volvé a desplegar (por ejemplo, con "Publicar cambios" o *Retry deployment* en Cloudflare).
 4. Si te bloqueaste por intentos fallidos, esperá 15 minutos o borrá la fila: `npx wrangler d1 execute DB --remote --command "DELETE FROM login_intentos"`.
 
