@@ -1,5 +1,5 @@
 /** POST /api/admin/login y /api/admin/logout. El bloqueo por IP vive en D1 (`login_intentos`, `@dv/db`). */
-import { leerBloqueo, limpiarFallos, registrarFallo, type D1Like } from "@dv/db";
+import { BLOQUEO_LOGIN_MS, leerBloqueo, limpiarFallos, MAX_FALLOS_LOGIN, registrarFallo, type D1Like } from "@dv/db";
 import { LoginSchema } from "@dv/schema";
 import {
   cookieSesion, crearToken, DURACION_SESION_S, panelConfigurado, type EntornoAcceso,
@@ -36,12 +36,16 @@ export async function manejarLogin(request: Request, env: EntornoLogin, ahora: n
   const hasta = await leerBloqueo(env.DB, ip, ahora);
   if (hasta) return bloqueado(hasta, ahora);
 
+  // El intento se reserva ANTES de evaluar la clave (incremento atómico en D1): así una ráfaga en paralelo
+  // no puede probar más de MAX_FALLOS_LOGIN claves. Si la clave es correcta, la reserva se borra abajo.
+  const reserva = await registrarFallo(env.DB, ip, ahora);
+  if (reserva.fallos > MAX_FALLOS_LOGIN) return bloqueado(reserva.bloqueadoHasta || ahora + BLOQUEO_LOGIN_MS, ahora);
+
   // Siempre se hace la derivación PBKDF2 y ambas comparaciones, para que usuario o clave erróneos tarden y respondan igual.
   const claveOk = await verificarClave(datos.clave, env.ADMIN_CLAVE_HASH!);
   const usuarioOk = igualesConstante(enc.encode(datos.usuario), enc.encode(env.ADMIN_USUARIO!));
   if (!(claveOk && usuarioOk)) {
-    const f = await registrarFallo(env.DB, ip, ahora);
-    return f.bloqueadoHasta ? bloqueado(f.bloqueadoHasta, ahora) : errorApi(401, "Usuario o contraseña incorrectos");
+    return reserva.bloqueadoHasta ? bloqueado(reserva.bloqueadoHasta, ahora) : errorApi(401, "Usuario o contraseña incorrectos");
   }
 
   await limpiarFallos(env.DB, ip);

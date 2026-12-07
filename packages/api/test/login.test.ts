@@ -88,6 +88,15 @@ describe("POST /api/admin/login", () => {
     expect((await login(bien, { ahora: t + 15 * 60_000 + 1 })).status).toBe(200);
   });
 
+  it("intentos en paralelo: después del 5.º ni la clave correcta se evalúa (no se esquiva el límite con ráfagas)", async () => {
+    const mal = { ...bien, clave: "incorrecta-12345" };
+    const r = await Promise.all([...Array.from({ length: 7 }, () => login(mal)), login(bien)]);
+    const estados = r.map((x) => x.status);
+    expect(estados.filter((s) => s === 401).length).toBeLessThanOrEqual(4);
+    expect(estados[7]).toBe(429); // la correcta llegó después del límite: no entra
+    expect(r[7].headers.get("set-cookie")).toBeNull();
+  });
+
   it("el bloqueo es por IP: otra IP puede entrar", async () => {
     for (let i = 0; i < 5; i++) await login(mal);
     expect((await login(bien, { ip: "5.5.5.5" })).status).toBe(200);
