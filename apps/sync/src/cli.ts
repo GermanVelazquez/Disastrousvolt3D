@@ -9,6 +9,11 @@
  *   --out <archivo>                    dónde escribir (por defecto data/catalog.json)
  *   --fotos <carpeta>                  dónde guardar las fotos (por defecto apps/web/public/fotos)
  *
+ * En un build de Cloudflare Pages (CF_PAGES=1) nunca se usa sheet/: con CATALOGO_URL se publica ese catálogo;
+ * sin CATALOGO_URL (primer despliegue) se publica la tienda vacía y se sale con 0.
+ * Si CATALOGO_URL no responde o no es válido, es un error: no se publica nada y Cloudflare mantiene el
+ * despliegue anterior (nunca se pisa una tienda andando con una vacía por una caída momentánea).
+ *
  * Si hay errores no escribe nada: el sitio sigue con el catálogo anterior.
  */
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
@@ -16,7 +21,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildCatalog } from "./build";
 import { descargarFotos } from "./fotos";
-import type { Catalog } from "@dv/schema";
+import { catalogoVacio, type Catalog } from "@dv/schema";
 import { HojaFaltante, leerCatalogoRemoto, loadGoogleSheets, loadLocalSheets, type Sheets } from "./sources";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -39,13 +44,21 @@ async function main(): Promise<number> {
   let armado: Catalog;
   let fuentesBanners: (string | null)[] = [];
   const catalogoUrl = process.env.CATALOGO_URL?.trim();
-  if (catalogoUrl && !dir) {
+  const enCloudflare = process.env.CF_PAGES === "1";
+  const vacio = (motivo: string) => {
+    console.log(`${motivo} Se publica la tienda vacía: cargá los datos desde el panel /admin y usá "Publicar cambios".`);
+    return catalogoVacio(new Date());
+  };
+  if (enCloudflare && !catalogoUrl && !dir) {
+    armado = vacio("CF_PAGES=1 y no hay CATALOGO_URL (primer despliegue): no se usan los datos de ejemplo de sheet/.");
+  } else if (catalogoUrl && !dir) {
     const remoto = await leerCatalogoRemoto(catalogoUrl);
-    if (!remoto.catalog) {
+    if (remoto.catalog) {
+      armado = remoto.catalog;
+    } else {
       informar(remoto.errores, "El catálogo de la base");
       return 1;
     }
-    armado = remoto.catalog;
   } else {
     let sheets: Sheets;
     try {

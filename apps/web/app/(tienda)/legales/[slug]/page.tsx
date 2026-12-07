@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Undo2 } from "lucide-react";
 import { getCatalog } from "@/lib/catalog";
 import { BORRADOR, LEGALES, legalPorSlug } from "@/lib/legales";
+import { hayWhatsApp } from "@/lib/tienda";
 import { linkArrepentimiento } from "@/lib/whatsapp";
 
 type Params = { slug: string };
@@ -39,7 +40,7 @@ export default async function LegalPage({ params }: { params: Promise<Params> })
           <p className="m-0 leading-relaxed text-texto-2">{p.t}</p>
         </section>
       ))}
-      {slug === "arrepentimiento" ? (
+      {slug === "arrepentimiento" && hayWhatsApp(config.whatsappNumero) ? (
         <a
           href={linkArrepentimiento(config.whatsappNumero)}
           target="_blank"

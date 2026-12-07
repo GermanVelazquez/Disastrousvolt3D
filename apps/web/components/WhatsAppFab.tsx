@@ -1,7 +1,9 @@
 import { MessageCircle } from "lucide-react";
+import { hayWhatsApp } from "@/lib/tienda";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
 export function WhatsAppFab({ numero }: { numero: string }) {
+  if (!hayWhatsApp(numero)) return null;
   return (
     <a
       href={linkWhatsApp(numero, "¡Hola! Quiero hacer una consulta.")}

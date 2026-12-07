@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { armarSlides } from "@/lib/banners";
 import { categoriasOrdenadas, conteoPorCategoria, getCatalog, productosOrdenados } from "@/lib/catalog";
+import { beneficiosVisibles, hayWhatsApp, tiendaVacia } from "@/lib/tienda";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
 export default function Inicio() {
@@ -16,26 +17,43 @@ export default function Inicio() {
   const slides = armarSlides(c.banners, c.categorias, prods);
 
   const beneficios = [
-    { icono: Tag, href: "/ofertas/menos-de-5000", cta: "Ver ofertas", externo: false },
-    { icono: MessageCircle, href: linkWhatsApp(c.config.whatsappNumero, "¡Hola! Quiero hacer una consulta."), cta: "Escribinos", externo: true },
+    { icono: Tag, href: "/ofertas/menos-de-5000" as string | null, cta: "Ver ofertas", externo: false },
+    {
+      icono: MessageCircle,
+      href: hayWhatsApp(c.config.whatsappNumero) ? linkWhatsApp(c.config.whatsappNumero, "¡Hola! Quiero hacer una consulta.") : null,
+      cta: "Escribinos",
+      externo: true,
+    },
     { icono: Truck, href: "/envios", cta: "Ver envíos", externo: false },
   ];
   const botonBeneficio = "flex h-11 items-center rounded-pill border-[1.5px] border-dorado bg-superficie px-[18px] text-sm font-bold text-texto";
 
+  const tarjetas = beneficiosVisibles(c.config.beneficios);
+  const vacia = tiendaVacia(c);
+  const destacados = prods.filter((p) => p.destacado);
+
   return (
     <>
-      <Carousel slides={slides} />
+      {vacia ? (
+        <section aria-labelledby="preparando" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-borde-punteado bg-superficie px-6 py-16 text-center">
+          <h1 id="preparando" className="m-0 font-titulo text-[32px] font-extrabold">Estamos preparando la tienda</h1>
+          <p className="m-0 max-w-md text-texto-2">Muy pronto vas a encontrar acá nuestros productos impresos en 3D. Volvé en unos días.</p>
+        </section>
+      ) : (
+        <Carousel slides={slides} />
+      )}
 
+      {tarjetas.length > 0 && (
       <section className="mt-7 grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
-        {c.config.beneficios.map((b, i) => {
-          const Icono = beneficios[i].icono;
-          const { href, cta, externo } = beneficios[i];
+        {tarjetas.map((b) => {
+          const Icono = beneficios[b.indice].icono;
+          const { href, cta, externo } = beneficios[b.indice];
           return (
-            <div key={b.titulo} className="flex flex-col items-center gap-1.5 rounded-2xl border border-borde bg-superficie p-6 text-center">
+            <div key={b.indice} className="flex flex-col items-center gap-1.5 rounded-2xl border border-borde bg-superficie p-6 text-center">
               <Icono size={36} strokeWidth={1.8} className="text-dorado-hover" aria-hidden="true" />
               <h3 className="m-0 mt-1.5 font-titulo text-[15px] uppercase tracking-[.04em]">{b.titulo}</h3>
               <p className="m-0 mb-2.5 text-sm text-texto-2">{b.texto}</p>
-              {externo ? (
+              {href === null ? null : externo ? (
                 <a href={href} target="_blank" rel="noopener noreferrer" className={botonBeneficio}>{cta}</a>
               ) : (
                 <Link href={href} className={botonBeneficio}>{cta}</Link>
@@ -44,7 +62,10 @@ export default function Inicio() {
           );
         })}
       </section>
+      )}
 
+      {cats.length > 0 && (
+      <>
       <h2 className="mb-[18px] mt-11 font-titulo text-[30px] font-extrabold">Categorías destacadas</h2>
       <section className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
         {cats.map((cat) => (
@@ -58,13 +79,19 @@ export default function Inicio() {
           </Link>
         ))}
       </section>
+      </>
+      )}
 
+      {destacados.length > 0 && (
+      <>
       <h2 className="mb-[18px] mt-11 font-titulo text-[30px] font-extrabold">Los más pedidos</h2>
       <section className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))" }}>
-        {prods.filter((p) => p.destacado).map((p) => (
+        {destacados.map((p) => (
           <ProductCard key={p.id} producto={p} categoria={c.categorias.find((x) => x.id === p.categoria)!} />
         ))}
       </section>
+      </>
+      )}
     </>
   );
 }

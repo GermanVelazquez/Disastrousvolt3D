@@ -14,7 +14,7 @@ Todo corre en **Cloudflare**: no hace falta Google Sheets ni Google Drive.
 | Base de datos | Cloudflare **D1** (`DB`) | Productos, categorías, colores, fotos, banners, entregas, configuración y pedidos. Esquema en `migrations/`; acceso en `packages/db`. |
 | Fotos | Cloudflare **R2** (`FOTOS`) | Las fotos que subís desde el panel (WebP, achicadas en el navegador). Se sirven en `/fotos/...`. |
 | Acceso al panel | Login propio (`packages/api/src/auth.ts`) | Un solo usuario y contraseña; sesión por cookie. Ver "Cómo están separados la tienda y el panel". |
-| Publicación | `apps/sync` | En el build lee el catálogo de `/api/catalogo` (`CATALOGO_URL`) y genera las páginas. Sin `CATALOGO_URL` usa los CSV de `sheet/`. |
+| Publicación | `apps/sync` | En el build lee el catálogo de `/api/catalogo` (`CATALOGO_URL`) y genera las páginas. Sin `CATALOGO_URL` usa los CSV de `sheet/` en local; en Cloudflare Pages (`CF_PAGES=1`) publica una tienda vacía. Con `CATALOGO_URL` caída el build falla y queda la versión anterior. |
 | Contrato | `packages/schema` | Esquema (zod) del catálogo, el panel, los pedidos y la cotización de envíos. |
 | Envíos | `packages/envios`, `functions/api/cotizar.ts` | Cotización de envíos en el momento con Andreani (función de Cloudflare Pages). Ver "Envíos con Andreani". |
 | Tokens de diseño | `packages/ui` | Preset de Tailwind con colores, tipografías y medidas. |
@@ -104,7 +104,7 @@ Se hace una sola vez. Necesitás una cuenta de Cloudflare (gratis) y, recomendad
 1. **Iniciar sesión:** `npx wrangler login`.
 2. **Base de datos:** `npx wrangler d1 create disastrousvolt` y pegá el `database_id` que devuelve en `wrangler.toml`.
 3. **Fotos:** `npx wrangler r2 bucket create disastrousvolt-fotos`.
-4. **Tablas y datos iniciales:** `npx wrangler d1 migrations apply DB --remote` y, **solo la primera vez**, `npx wrangler d1 execute DB --remote --file migrations-seed/seed.sql` (el seed reemplaza productos, categorías y configuración; no toca pedidos).
+4. **Tablas:** `npx wrangler d1 migrations apply DB --remote`. Nada más: **la base de producción empieza completamente vacía** (sin seed; `migrations-seed/seed.sql` es solo para desarrollo local y reemplazaría tus datos).
 5. **Proyecto de Pages:** en el panel de Cloudflare, Workers y Pages › Crear › Pages › Conectar a Git, elegí el repositorio. Build command `pnpm build`, output `apps/web/out`, directorio raíz `/`. Las conexiones a D1 y R2 salen de `wrangler.toml`.
 6. **Usuario y contraseña del panel:** corré `pnpm admin:clave`. Te pide la contraseña (mínimo 12 caracteres, se escribe sin mostrarse; también acepta `echo "clave" | pnpm admin:clave`) e imprime `ADMIN_CLAVE_HASH` y un `SESION_SECRETO` nuevo. No guarda nada en disco. Cargá los tres como **secretos** del proyecto (cada comando te pide el valor):
    - `npx wrangler pages secret put ADMIN_USUARIO --project-name disastrousvolt` (el nombre de usuario que quieras)
@@ -117,7 +117,18 @@ Se hace una sola vez. Necesitás una cuenta de Cloudflare (gratis) y, recomendad
 9. **Protección contra abuso (recomendado):** Security › WAF › Rate limiting, por ejemplo 10 pedidos por minuto por IP en `/api/pedidos`.
 10. **Dominio propio:** en el proyecto de Pages, Custom domains › `disastrousvolt3d.com`.
 
-El primer build no tiene `/api/catalogo` todavía: sin `CATALOGO_URL` usa los datos de `sheet/`. Después de configurar `CATALOGO_URL`, cada publicación toma los datos de la base.
+**Primer despliegue con la base vacía.** En Cloudflare Pages (`CF_PAGES=1`) el build **nunca** usa los datos de ejemplo de `sheet/`. Si `CATALOGO_URL` **no está definida**, publica una tienda vacía ("Estamos preparando la tienda", sin categorías, sin WhatsApp ni pedidos) y avisa en el log; el build no falla. Definí `CATALOGO_URL` **después** del primer despliegue: si está definida y no responde, o responde con algo inválido, el build falla y Cloudflare mantiene la versión anterior (así una caída momentánea nunca reemplaza tu tienda por una vacía). El panel `/admin` funciona desde ese primer despliegue.
+
+**Cargá todo desde el panel, en este orden:**
+
+1. **Configuración:** nombre, **número de WhatsApp** (obligatorio y válido para guardar; hasta entonces la tienda oculta los botones de WhatsApp y el de arrepentimiento), horario, Instagram y beneficios (los que queden sin título no se muestran).
+2. **Entregas:** sin al menos una, el carrito no deja enviar pedidos.
+3. **Categorías** y **Colores**.
+4. **Productos** (con sus fotos, categorías y colores).
+5. **Banners**.
+6. **Publicar cambios:** la tienda se reconstruye con lo cargado.
+
+Desarrollo local sin cambios: `pnpm sync` (sin `CF_PAGES`) sigue leyendo `sheet/`.
 
 **Sin GitHub:** se puede publicar a mano con `CATALOGO_URL=https://<tu-dominio>/api/catalogo pnpm build` y `npx wrangler pages deploy`, pero el botón "Publicar cambios" no va a funcionar.
 

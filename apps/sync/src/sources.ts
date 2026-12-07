@@ -12,6 +12,11 @@ export class HojaFaltante extends Error {}
 export interface CatalogoRemoto {
   catalog: Catalog | null;
   errores: string[];
+  /**
+   * Por qué no hay catálogo: `inalcanzable` = no se pudo hablar con la URL (red o HTTP de error);
+   * `invalido` = respondió algo que no es un catálogo válido.
+   */
+  motivo?: "inalcanzable" | "invalido";
 }
 
 /**
@@ -20,28 +25,28 @@ export interface CatalogoRemoto {
  */
 export async function leerCatalogoRemoto(url: string, fetcher: typeof fetch = fetch): Promise<CatalogoRemoto> {
   if (!/^https?:\/\//i.test(url)) {
-    return { catalog: null, errores: [`CATALOGO_URL tiene que ser un link http(s) (es "${url}")`] };
+    return { catalog: null, motivo: "invalido", errores: [`CATALOGO_URL tiene que ser un link http(s) (es "${url}")`] };
   }
   let data: unknown;
   const aborto = new AbortController();
   const reloj = setTimeout(() => aborto.abort(), 30_000);
   try {
     const res = await fetcher(url, { signal: aborto.signal });
-    if (!res.ok) return { catalog: null, errores: [`No se pudo leer el catálogo de ${url} (HTTP ${res.status})`] };
+    if (!res.ok) return { catalog: null, motivo: "inalcanzable", errores: [`No se pudo leer el catálogo de ${url} (HTTP ${res.status})`] };
     try {
       data = await res.json();
     } catch {
-      return { catalog: null, errores: [`La respuesta de ${url} no es JSON válido`] };
+      return { catalog: null, motivo: "invalido", errores: [`La respuesta de ${url} no es JSON válido`] };
     }
   } catch (e) {
     const motivo = e instanceof Error ? e.message : String(e);
-    return { catalog: null, errores: [`No se pudo leer el catálogo de ${url} (${motivo})`] };
+    return { catalog: null, motivo: "inalcanzable", errores: [`No se pudo leer el catálogo de ${url} (${motivo})`] };
   } finally {
     clearTimeout(reloj);
   }
   const r = CatalogSchema.safeParse(data);
   if (!r.success) {
-    return { catalog: null, errores: r.error.issues.map((i) => `${i.path.join(".") || "catálogo"}: ${i.message}`) };
+    return { catalog: null, motivo: "invalido", errores: r.error.issues.map((i) => `${i.path.join(".") || "catálogo"}: ${i.message}`) };
   }
   return { catalog: r.data, errores: [] };
 }

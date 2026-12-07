@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Instagram, Undo2 } from "lucide-react";
 import type { Config } from "@dv/schema";
+import { hayWhatsApp } from "@/lib/tienda";
 import { linkArrepentimiento } from "@/lib/whatsapp";
 import { Logo } from "./Logo";
 
@@ -19,7 +20,7 @@ export function Footer({ config }: { config: Config }) {
         <div className="flex flex-col gap-2">
           <Logo oscuro />
           <p className="m-0 text-sm text-white/85">{config.nombreTienda}</p>
-          <p className="m-0 text-sm text-white/70">Horario de atención: {config.horarioAtencion}</p>
+          {config.horarioAtencion && <p className="m-0 text-sm text-white/70">Horario de atención: {config.horarioAtencion}</p>}
         </div>
         <nav aria-label="Información" className="flex flex-col">
           <h2 className="m-0 mb-1 font-titulo text-sm font-extrabold uppercase tracking-wider text-dorado-claro">Información</h2>
@@ -28,6 +29,7 @@ export function Footer({ config }: { config: Config }) {
             <Link key={l.href} href={l.href} className={link}>{l.texto}</Link>
           ))}
           {/* Obligatorio y destacado (Res. 424/2020): abre WhatsApp directo con la solicitud escrita. */}
+          {hayWhatsApp(config.whatsappNumero) && (
           <a
             href={linkArrepentimiento(config.whatsappNumero)}
             target="_blank"
@@ -37,6 +39,7 @@ export function Footer({ config }: { config: Config }) {
             <Undo2 size={18} aria-hidden="true" />
             Botón de arrepentimiento
           </a>
+          )}
         </nav>
         {config.instagramUrl && (
           <div className="flex flex-col">

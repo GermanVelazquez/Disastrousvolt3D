@@ -5,13 +5,15 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductoDetalle } from "@/components/ProductoDetalle";
 import { getCatalog, productosOrdenados } from "@/lib/catalog";
+import { paramsEstaticos } from "@/lib/tienda";
 
 type Params = { id: string };
 
 export const dynamicParams = false;
 
 export function generateStaticParams(): Params[] {
-  return getCatalog().productos.map((p) => ({ id: p.id }));
+  // Sin productos: un parámetro de relleno (Next exige uno con `output: "export"`); la página responde 404.
+  return paramsEstaticos(getCatalog().productos.map((p) => p.id));
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {

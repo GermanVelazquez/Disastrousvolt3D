@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapPin, Store } from "lucide-react";
 import type { Categoria, Config, Entrega, Producto } from "@dv/schema";
 import { descuento, formatPrecio } from "@/lib/format";
+import { hayWhatsApp } from "@/lib/tienda";
 import { linkWhatsApp, mensajeProducto } from "@/lib/whatsapp";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./ProductImage";
@@ -126,14 +127,20 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
           </li>
         </ul>
 
-        <a
-          href={linkWhatsApp(config.whatsappNumero, mensajeProducto(p, color, textoPers, cant))}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-[50px] items-center justify-center rounded-xl bg-dorado px-4 text-base font-extrabold text-texto hover:bg-dorado-hover"
-        >
-          Pedir por WhatsApp
-        </a>
+        {hayWhatsApp(config.whatsappNumero) ? (
+          <a
+            href={linkWhatsApp(config.whatsappNumero, mensajeProducto(p, color, textoPers, cant))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[50px] items-center justify-center rounded-xl bg-dorado px-4 text-base font-extrabold text-texto hover:bg-dorado-hover"
+          >
+            Pedir por WhatsApp
+          </a>
+        ) : (
+          <p role="note" className="m-0 rounded-[10px] bg-crema-suave-sel p-3 text-sm text-texto-2">
+            Todavía no podemos tomar pedidos por WhatsApp. Volvé a pasar en un rato.
+          </p>
+        )}
         <button
           type="button"
           onClick={onAgregar}

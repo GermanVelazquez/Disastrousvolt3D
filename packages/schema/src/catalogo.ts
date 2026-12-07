@@ -80,12 +80,13 @@ export const EntregaSchema = z.object({
   orden: z.number().int(),
 });
 
-export const BeneficioSchema = z.object({ titulo: z.string().min(1), texto: z.string() });
+/** El título puede ir vacío (base recién creada): la tienda no muestra esa tarjeta. */
+export const BeneficioSchema = z.object({ titulo: z.string(), texto: z.string() });
 
 export const ConfigSchema = z.object({
   nombreTienda: z.string().min(1),
-  /** Solo dígitos, con código de país (formato de wa.me). */
-  whatsappNumero: z.string().regex(/^\d{8,15}$/, "solo dígitos con código de país, ej. 5491122334455"),
+  /** Solo dígitos, con código de país (formato de wa.me). `""` = todavía no configurado (la tienda oculta lo que depende de WhatsApp). */
+  whatsappNumero: z.union([z.literal(""), z.string().regex(/^\d{8,15}$/, "solo dígitos con código de país, ej. 5491122334455")]),
   horarioAtencion: z.string(),
   instagramUrl: z.string().url().nullable(),
   textoEnvios: z.string(),
@@ -102,7 +103,34 @@ export const CatalogSchema = z.object({
   categorias: z.array(CategoriaSchema),
   productos: z.array(ProductoSchema),
   banners: z.array(BannerSchema),
-  entregas: z.array(EntregaSchema).min(1),
+  /** Puede estar vacía (base recién creada): el carrito no deja enviar pedidos hasta cargar una. */
+  entregas: z.array(EntregaSchema),
+});
+
+/** Configuración de una base sin nada cargado. Única fuente: la comparten `packages/db` y `apps/sync`. */
+export const configPorDefecto = (): Config => ({
+  nombreTienda: "disastrousvolt.3D",
+  whatsappNumero: "",
+  horarioAtencion: "",
+  instagramUrl: null,
+  textoEnvios: "",
+  beneficios: [
+    { titulo: "", texto: "" },
+    { titulo: "", texto: "" },
+    { titulo: "", texto: "" },
+  ],
+  pedidosUrl: null,
+  cpOrigen: null,
+});
+
+/** Catálogo vacío válido: lo que se publica con la base de producción sin datos. */
+export const catalogoVacio = (now: Date = new Date()): Catalog => ({
+  generado: now.toISOString(),
+  config: configPorDefecto(),
+  categorias: [],
+  productos: [],
+  banners: [],
+  entregas: [],
 });
 
 export type Color = z.infer<typeof ColorSchema>;
@@ -110,6 +138,7 @@ export type Categoria = z.infer<typeof CategoriaSchema>;
 export type Producto = z.infer<typeof ProductoSchema>;
 export type Banner = z.infer<typeof BannerSchema>;
 export type Entrega = z.infer<typeof EntregaSchema>;
+export type Beneficio = z.infer<typeof BeneficioSchema>;
 export type Config = z.infer<typeof ConfigSchema>;
 export type Catalog = z.infer<typeof CatalogSchema>;
 export type Material = (typeof MATERIALES)[number];

@@ -7,7 +7,7 @@ binding = "DB"
 database_name = "disastrousvolt"
 # Placeholder: se reemplaza por el id real que imprime `wrangler d1 create disastrousvolt`.
 # En local (--local) no hace falta que sea real.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "1a17d298-35b0-4636-ab06-8e7da1df4aac"
 migrations_dir = "migrations"
 
 [[r2_buckets]]

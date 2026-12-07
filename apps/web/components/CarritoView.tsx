@@ -8,6 +8,7 @@ import { formatPrecio } from "@/lib/format";
 import { cpParaCotizar, textoCotizacion, totalConEnvio } from "@/lib/envio";
 import { CONSULTAS, linkWhatsApp, mensajePedido, validarDatos, type ConsultaId } from "@/lib/whatsapp";
 import { armarCrearPedido, registrarPedido } from "@/lib/pedido-api";
+import { bloqueoPedido } from "@/lib/tienda";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./ProductImage";
 import { CotizacionEnvio } from "./CotizacionEnvio";
@@ -18,7 +19,22 @@ type Props = { productos: Producto[]; categorias: Categoria[]; entregas: Entrega
 
 const campo = "h-11 w-full rounded-[10px] border bg-crema-suave px-3 text-[15px] font-normal";
 
-export function CarritoView({ productos, categorias, entregas, config }: Props) {
+/** Sin entregas cargadas no se puede armar ningún pedido: se explica en vez de mostrar el formulario. */
+export function CarritoView(props: Props) {
+  if (props.entregas.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-20 text-center">
+        <h1 className="m-0 font-titulo text-[28px] font-extrabold">Tu carrito</h1>
+        <p role="status" className="m-0 max-w-md text-texto-2">{bloqueoPedido(props.config.whatsappNumero, props.entregas)}</p>
+        <Link href="/" className="flex min-h-[46px] items-center rounded-pill bg-dorado px-6 font-extrabold text-texto hover:bg-dorado-hover">Volver al inicio</Link>
+      </div>
+    );
+  }
+  return <CarritoConEntregas {...props} />;
+}
+
+function CarritoConEntregas({ productos, categorias, entregas, config }: Props) {
+  const bloqueo = bloqueoPedido(config.whatsappNumero, entregas);
   const { lineas, listo, cambiarCantidad, quitar, vaciar } = useCart();
   const [entregaId, setEntregaId] = useState(entregas[0]?.id ?? "");
   const [nombre, setNombre] = useState("");
@@ -71,6 +87,7 @@ export function CarritoView({ productos, categorias, entregas, config }: Props) 
   }
 
   const onEnviar = () => {
+    if (bloqueo) return;
     const e = validarDatos(datos);
     if (sinCobertura && respuesta) e.push(textoCotizacion(respuesta, cpCotizar ?? cp));
     setErrores(e);
@@ -78,7 +95,7 @@ export function CarritoView({ productos, categorias, entregas, config }: Props) 
   };
 
   const onConfirmar = async () => {
-    if (enviando) return;
+    if (enviando || bloqueo) return;
     setEnviando(true);
     // Se abre la ventana ya, dentro del clic (así el navegador no la bloquea), y recién cuando
     // vuelve el pedido registrado se le pone la dirección de WhatsApp con el número.
@@ -245,9 +262,10 @@ export function CarritoView({ productos, categorias, entregas, config }: Props) 
             ) : null}
           </div>
 
-          <button type="button" onClick={onEnviar} aria-disabled={sinCobertura} className={"min-h-[50px] rounded-xl border-0 px-4 text-base font-extrabold text-texto " + (sinCobertura ? "cursor-not-allowed bg-borde" : "bg-dorado hover:bg-dorado-hover")}>
+          <button type="button" onClick={onEnviar} aria-disabled={sinCobertura || !!bloqueo} className={"min-h-[50px] rounded-xl border-0 px-4 text-base font-extrabold text-texto " + (sinCobertura || bloqueo ? "cursor-not-allowed bg-borde" : "bg-dorado hover:bg-dorado-hover")}>
             Enviar pedido por WhatsApp
           </button>
+          {bloqueo ? <p role="note" className="m-0 text-sm text-texto-2">{bloqueo}</p> : null}
 
           {preview ? (
             <div className="flex flex-col gap-2 rounded-xl border border-borde-punteado bg-crema-suave p-3">

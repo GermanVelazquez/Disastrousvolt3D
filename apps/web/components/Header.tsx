@@ -30,6 +30,7 @@ export function Header({ categorias, productos }: { categorias: Categoria[]; pro
           </Link>
         </nav>
       </div>
+      {categorias.length > 0 ? (
       <div className="border-b-[3px] border-dorado bg-texto">
         <nav aria-label="Categorías" className="mx-auto flex max-w-contenido gap-1 overflow-x-auto px-6">
           {categorias.map((c) => {
@@ -50,6 +51,9 @@ export function Header({ categorias, productos }: { categorias: Categoria[]; pro
           })}
         </nav>
       </div>
+      ) : (
+        <div className="border-b-[3px] border-dorado" aria-hidden="true" />
+      )}
     </header>
   );
 }

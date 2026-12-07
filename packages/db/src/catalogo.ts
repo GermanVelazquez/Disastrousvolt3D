@@ -1,4 +1,4 @@
-import { CatalogSchema, type Catalog } from "@dv/schema";
+import { CatalogSchema, configPorDefecto, type Catalog } from "@dv/schema";
 import { todas, type D1Like } from "./d1";
 
 interface FilaCategoria {
@@ -30,6 +30,7 @@ export const rutaFoto = (clave: string) => (/^https?:\/\//i.test(clave) ? clave 
  * Arma el `Catalog` publicable desde D1: solo productos activos de categorías activas,
  * colores y fotos en su orden, fotos como `/fotos/<clave R2>`. Lanza si no valida con `CatalogSchema`.
  * Un producto sin colores no se puede vender y se omite.
+ * Con las tablas vacías devuelve el catálogo por defecto (`catalogoVacio`); las claves de config que faltan toman su valor por defecto.
  */
 export async function leerCatalogo(db: D1Like, now: Date = new Date()): Promise<Catalog> {
   const [cats, prods, prodCats, colores, fotos, banners, entregas, cfgRows] = await Promise.all([
@@ -85,9 +86,10 @@ export async function leerCatalogo(db: D1Like, now: Date = new Date()): Promise<
   for (const f of prodCats) categoriasDe.set(f.producto_id, [...(categoriasDe.get(f.producto_id) ?? []), f.categoria_id]);
 
   const cfg = new Map(cfgRows.map((r) => [r.clave, r.valor]));
+  const def = configPorDefecto();
   const g = (k: string) => cfg.get(k) ?? "";
   const config = {
-    nombreTienda: g("nombre_tienda"),
+    nombreTienda: g("nombre_tienda").trim() || def.nombreTienda,
     whatsappNumero: g("whatsapp_numero").replace(/[\s+\-()]/g, ""),
     horarioAtencion: g("horario_atencion"),
     instagramUrl: g("instagram_url") || null,
