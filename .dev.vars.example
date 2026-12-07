@@ -6,13 +6,17 @@
 # localhost o 127.0.0.1. NUNCA lo cargues en producción.
 ADMIN_LOCAL=1
 
-# Login real (producción). Se cargan como SECRETOS de Cloudflare, no acá (ver README):
-#   1) pnpm admin:clave  → imprime ADMIN_CLAVE_HASH y SESION_SECRETO (la contraseña tiene 12+ caracteres).
-#   2) npx wrangler pages secret put ADMIN_USUARIO / ADMIN_CLAVE_HASH / SESION_SECRETO --project-name disastrousvolt3d
-# Sin los tres, el panel responde 503 "panel sin configurar" (cerrado), salvo el modo local de arriba.
+# Login real (producción): usuario y contraseña viven CIFRADOS en la base D1 (tabla admin_cuenta). No van acá.
+#   - Crear / recuperar la cuenta:  pnpm admin:crear  (--local para la base de tu compu). Después se cambian desde "Mi cuenta" en el panel.
+#   - SESION_SECRETO (32+ bytes, UNA sola vez; es el secreto que firma las sesiones):
+#       pnpm --silent admin:secreto | npx wrangler pages secret put SESION_SECRETO --project-name disastrousvolt3d
+#   - ADMIN_USUARIO / ADMIN_CLAVE_HASH: SOLO respaldo inicial mientras no exista la cuenta en la base (opcionales; ya cargados en
+#     producción alcanzan para entrar). En cuanto existe la fila de admin_cuenta ("Mi cuenta" o pnpm admin:crear) dejan de usarse.
+# Sin cuenta (ni en la base ni en el respaldo) o sin SESION_SECRETO, el panel responde 503 "panel sin configurar" (cerrado),
+# salvo el modo local de arriba.
 #
-# Para PROBAR el login en tu compu: dejá las tres variables con valores de prueba (los del generador) y
-# BORRÁ o comentá ADMIN_LOCAL (si no, el modo local te deja pasar sin login). No pongas acá valores reales.
+# Para PROBAR el login en tu compu: BORRÁ o comentá ADMIN_LOCAL (si no, el modo local te deja pasar sin login), corré
+# pnpm admin:crear --local y poné un SESION_SECRETO de prueba (pnpm admin:secreto). No pongas acá valores reales.
 ADMIN_USUARIO=
 ADMIN_CLAVE_HASH=
 SESION_SECRETO=

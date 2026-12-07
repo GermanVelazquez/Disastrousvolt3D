@@ -15,6 +15,7 @@ import {
 } from "@dv/schema";
 import { z } from "zod";
 import { segmentosAdmin, type EntornoAcceso } from "./auth";
+import { manejarCuenta } from "./cuenta";
 import { manejarLogin, manejarLogout } from "./login";
 import { detallesZod, ErrorHttp, errorApi, json, leerBytes, leerJson, respuestaDeError, sinContenido } from "./http";
 
@@ -131,6 +132,10 @@ async function enrutar(request: Request, ctx: ContextoAdmin): Promise<Response> 
   if (!ctx.usuario) return errorApi(401, "No autorizado");
 
   switch (recurso) {
+    case "cuenta":
+      if (id) return noExiste();
+      return manejarCuenta(request, env, ctx.usuario);
+
     case "yo":
       if (id) return noExiste();
       return metodo === "GET" ? json({ usuario: ctx.usuario }) : noPermitido("GET");

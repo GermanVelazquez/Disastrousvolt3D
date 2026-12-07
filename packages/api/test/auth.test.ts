@@ -52,8 +52,22 @@ describe("token de sesión (HMAC-SHA256)", () => {
   it("válido → devuelve el usuario; dura 12 h", async () => {
     const t = await crearToken("ana", SECRETO, AHORA);
     expect(DURACION_SESION_S).toBe(12 * 3600);
-    expect(await leerToken(t, SECRETO, AHORA + 1000)).toBe("ana");
-    expect(await leerToken(t, SECRETO, AHORA + 12 * 3600 * 1000 - 1000)).toBe("ana");
+    expect(await leerToken(t, SECRETO, AHORA + 1000)).toEqual({ usuario: "ana", version: 0 });
+    expect(await leerToken(t, SECRETO, AHORA + 12 * 3600 * 1000 - 1000)).toEqual({ usuario: "ana", version: 0 });
+  });
+  it("lleva la versión de la cuenta; si se cambia la versión con la firma vieja → null", async () => {
+    const t = await crearToken("ana", SECRETO, AHORA, 7);
+    expect(await leerToken(t, SECRETO, AHORA)).toEqual({ usuario: "ana", version: 7 });
+    const [u, , e, f] = t.split(".");
+    expect(await leerToken(`${u}.8.${e}.${f}`, SECRETO, AHORA)).toBeNull();
+  });
+  it("el formato anterior (usuario.exp.firma, sin versión) ya no se acepta", async () => {
+    const [u, , e, f] = (await crearToken("ana", SECRETO, AHORA)).split(".");
+    expect(await leerToken(`${u}.${e}.${f}`, SECRETO, AHORA)).toBeNull();
+  });
+  it.each(["-1", "1.5", "abc", "", "1234567890123456"])("versión mal formada %j → null", async (v) => {
+    const [u, , e, f] = (await crearToken("ana", SECRETO, AHORA)).split(".");
+    expect(await leerToken(`${u}.${v}.${e}.${f}`, SECRETO, AHORA)).toBeNull();
   });
   it("vencido → null", async () => {
     const t = await crearToken("ana", SECRETO, AHORA);
@@ -65,11 +79,11 @@ describe("token de sesión (HMAC-SHA256)", () => {
     expect(await leerToken(t.slice(0, -1) + ult, SECRETO, AHORA)).toBeNull();
   });
   it("usuario o vencimiento alterados con la firma vieja → null", async () => {
-    const [, , f] = (await crearToken("ana", SECRETO, AHORA)).split(".");
+    const [, , , f] = (await crearToken("ana", SECRETO, AHORA)).split(".");
     const otroU = (await crearToken("bob", SECRETO, AHORA)).split(".")[0];
-    expect(await leerToken(`${otroU}.${Math.floor(AHORA / 1000) + 12 * 3600}.${f}`, SECRETO, AHORA)).toBeNull();
-    const [u, e] = (await crearToken("ana", SECRETO, AHORA)).split(".");
-    expect(await leerToken(`${u}.${Number(e) + 999999}.${f}`, SECRETO, AHORA)).toBeNull();
+    expect(await leerToken(`${otroU}.0.${Math.floor(AHORA / 1000) + 12 * 3600}.${f}`, SECRETO, AHORA)).toBeNull();
+    const [u, v, e] = (await crearToken("ana", SECRETO, AHORA)).split(".");
+    expect(await leerToken(`${u}.${v}.${Number(e) + 999999}.${f}`, SECRETO, AHORA)).toBeNull();
   });
   it("otro secreto → null", async () => {
     const t = await crearToken("ana", SECRETO, AHORA);
@@ -81,7 +95,7 @@ describe("token de sesión (HMAC-SHA256)", () => {
   it("usuarios con puntos, espacios o acentos viajan bien", async () => {
     const t = await crearToken("ana.m ñ;=", SECRETO, AHORA);
     expect(t).toMatch(/^[A-Za-z0-9_.-]+$/);
-    expect(await leerToken(t, SECRETO, AHORA)).toBe("ana.m ñ;=");
+    expect(await leerToken(t, SECRETO, AHORA)).toEqual({ usuario: "ana.m ñ;=", version: 0 });
   });
 });
 

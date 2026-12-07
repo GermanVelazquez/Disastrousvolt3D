@@ -1,4 +1,4 @@
-import type { FotoSubida } from "@dv/schema";
+import type { CuentaCambio, FotoSubida } from "@dv/schema";
 import { rutaLogin } from "./admin-login";
 import { errorDesdeApi, LADO_MAYOR_FOTO, tamanoImagen, type ErrorPanel } from "./admin-helpers";
 
@@ -86,6 +86,22 @@ export async function iniciarSesion(usuario: string, clave: string): Promise<{ o
   const body: unknown = await r.json().catch(() => null);
   if (!r.ok) return { ok: false, status: r.status, body };
   return { ok: true, usuario: (body as { usuario?: string } | null)?.usuario ?? usuario };
+}
+
+/**
+ * Cambia usuario y/o contraseña (POST /api/admin/cuenta). La respuesta trae la cookie nueva (el navegador la guarda), así que
+ * no se cierra la sesión. No usa `pedir`: un 401 acá puede ser "contraseña actual incorrecta" y no debe mandar al login.
+ */
+export async function cambiarCuenta(cuerpo: CuentaCambio): Promise<{ ok: true; usuario: string } | { ok: false; status: number; body: unknown }> {
+  let r: Response;
+  try {
+    r = await fetch("/api/admin/cuenta", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
+  } catch {
+    return { ok: false, status: 0, body: null };
+  }
+  const body: unknown = await r.json().catch(() => null);
+  if (!r.ok) return { ok: false, status: r.status, body };
+  return { ok: true, usuario: (body as { usuario?: string } | null)?.usuario ?? "" };
 }
 
 /** Cierra la sesión (borra la cookie) y manda al login. Si no hay conexión, avisa con false. */

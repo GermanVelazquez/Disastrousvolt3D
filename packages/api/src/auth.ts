@@ -1,14 +1,18 @@
 /**
  * Autenticación del panel: un solo usuario, contraseña con PBKDF2 y sesión por cookie firmada.
  *
- * Secretos de producción (Cloudflare Pages → secrets): ADMIN_USUARIO, ADMIN_CLAVE_HASH, SESION_SECRETO.
+ * Credenciales: la fila única de D1 `admin_cuenta` (usuario + hash + version; ver `cargarCuenta`). Si NO hay fila,
+ * respaldo inicial con ADMIN_USUARIO + ADMIN_CLAVE_HASH del entorno (version 0). Secreto de sesión: SESION_SECRETO (32+ bytes).
+ * El usuario se compara normalizado (NFC + recorte, distingue mayúsculas) de ambos lados.
  *
  * Tabla de decisión de `verificarAcceso` (en este orden):
- *  1. ADMIN_LOCAL === "1" Y hostname ∈ {localhost, 127.0.0.1}  → pasa como usuario `local` (sin cookie)
- *  2. falta ADMIN_USUARIO, ADMIN_CLAVE_HASH (con formato válido) o SESION_SECRETO (≥ 32 bytes)
+ *  1. ADMIN_LOCAL === "1" Y hostname ∈ {localhost, 127.0.0.1}  → pasa como usuario `local` (sin cookie, sin leer la base)
+ *  2. SESION_SECRETO ausente o de menos de 32 bytes, o sin credenciales (ni fila ni entorno válido)
  *                                                               → 503 "panel sin configurar" (cerrado)
- *  3. sin cookie `dv_sesion`, o token mal formado / firma inválida / vencido / de otro usuario → 401 "No autorizado"
- *  4. token válido                                              → pasa con el usuario del token
+ *  3. sin cookie `dv_sesion`, o token mal formado / firma inválida / vencido, o su usuario o su version no coinciden
+ *     con la cuenta actual                                      → 401 "No autorizado"
+ *  4. token válido                                              → pasa con el usuario de la cuenta
+ * Un error de la base (distinto de "no such table", migración 0004 sin aplicar) se propaga: falla cerrado, nunca cae al entorno.
  * Las mutaciones (POST/PUT/PATCH/DELETE) con `Origin` presente y distinto del origen de la petición → 403
  * (defensa CSRF), también en el bypass local y también en login/logout (que no exigen sesión).
  *
@@ -16,19 +20,21 @@
  *   ITERACIONES_PBKDF2 = 30000. Motivo: el plan gratis de Workers da ~10 ms de CPU por invocación y el login hace
  *   UNA derivación; con ~0,25 ms por cada 1000 iteraciones en el hardware de Cloudflare, 30000 ≈ 7-8 ms. Workers
  *   además rechaza más de 100000 iteraciones (tope que también aplica `verificarClave`). El número viaja dentro del
- *   hash, así que se puede subir sin tocar el código (pnpm admin:clave --iteraciones N) si se pasa al plan pago.
+ *   hash, así que se puede subir sin tocar el código (`hashearClave` acepta `iteraciones`) si se pasa al plan pago.
  *   La fuerza real viene de exigir 12+ caracteres y del bloqueo por IP (5 fallos → 15 min).
  *
- * Sesión: `dv_sesion = <usuario base64url>.<vencimiento (s)>.<HMAC-SHA256 base64url>` firmado con SESION_SECRETO.
+ * Sesión: `dv_sesion = <usuario base64url>.<version>.<vencimiento (s)>.<HMAC-SHA256 base64url>` firmado con SESION_SECRETO.
  *   El usuario va en base64url (puede tener puntos, espacios o acentos sin romper la cookie ni el separador).
  *   La firma se comprueba con `crypto.subtle.verify` (tiempo constante). Dura 12 h. Rotar SESION_SECRETO cierra
  *   todas las sesiones.
  */
 import { errorApi } from "./http";
-import { aBase64Url, deBase64Url, igualesConstante, leerHash } from "./clave";
-
+import { leerCuenta, type D1Like } from "@dv/db";
+import { aBase64Url, deBase64Url, igualesConstante, leerHash, normalizarUsuario } from "./clave";
 
 export interface EntornoAcceso {
+  /** Base D1: de ahí sale la cuenta. Sin base (o sin la tabla) rige el respaldo de entorno. */
+  DB?: D1Like;
   ADMIN_LOCAL?: string;
   ADMIN_USUARIO?: string;
   ADMIN_CLAVE_HASH?: string;
@@ -50,25 +56,25 @@ async function claveHmac(secreto: string, usos: KeyUsage[]): Promise<CryptoKey> 
   return crypto.subtle.importKey("raw", enc.encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, usos);
 }
 
-/** Token `usuario.exp.firma`; `ahora` en ms. */
-export async function crearToken(usuario: string, secreto: string, ahora: number = Date.now()): Promise<string> {
+/** Token `usuario.version.exp.firma` (`version` = la de la cuenta; 0 = respaldo de entorno); `ahora` en ms. */
+export async function crearToken(usuario: string, secreto: string, ahora: number = Date.now(), version = 0): Promise<string> {
   const exp = Math.floor(ahora / 1000) + DURACION_SESION_S;
-  const cuerpo = `${aBase64Url(enc.encode(usuario))}.${exp}`;
+  const cuerpo = `${aBase64Url(enc.encode(usuario))}.${version}.${exp}`;
   const firma = await crypto.subtle.sign("HMAC", await claveHmac(secreto, ["sign"]), enc.encode(cuerpo));
   return `${cuerpo}.${aBase64Url(new Uint8Array(firma))}`;
 }
 
-/** Devuelve el usuario si el token es auténtico y no venció; si no, null (nunca lanza). */
-export async function leerToken(token: string, secreto: string, ahora: number = Date.now()): Promise<string | null> {
+/** Devuelve usuario y version si el token es auténtico y no venció; si no, null (nunca lanza). */
+export async function leerToken(token: string, secreto: string, ahora: number = Date.now()): Promise<{ usuario: string; version: number } | null> {
   try {
     const p = token.split(".");
-    if (p.length !== 3 || !/^\d{1,12}$/.test(p[1])) return null;
-    const firma = deBase64Url(p[2]);
+    if (p.length !== 4 || !/^\d{1,9}$/.test(p[1]) || !/^\d{1,12}$/.test(p[2])) return null;
+    const firma = deBase64Url(p[3]);
     const usuarioBytes = deBase64Url(p[0]);
     if (!firma || firma.length !== 32 || !usuarioBytes) return null;
-    const ok = await crypto.subtle.verify("HMAC", await claveHmac(secreto, ["verify"]), firma as BufferSource, enc.encode(`${p[0]}.${p[1]}`));
-    if (!ok || Number(p[1]) * 1000 <= ahora) return null;
-    return new TextDecoder("utf-8", { fatal: true }).decode(usuarioBytes);
+    const ok = await crypto.subtle.verify("HMAC", await claveHmac(secreto, ["verify"]), firma as BufferSource, enc.encode(`${p[0]}.${p[1]}.${p[2]}`));
+    if (!ok || Number(p[2]) * 1000 <= ahora) return null;
+    return { usuario: new TextDecoder("utf-8", { fatal: true }).decode(usuarioBytes), version: Number(p[1]) };
   } catch {
     return null;
   }
@@ -91,18 +97,48 @@ export function cookieSesion(request: Request, valor: string, maxAge: number): s
   return `${NOMBRE_COOKIE}=${valor}; HttpOnly;${seguro ? " Secure;" : ""} SameSite=Strict; Path=/; Max-Age=${maxAge}`;
 }
 
-/** ¿Están los tres secretos y son utilizables? */
-export function panelConfigurado(env: EntornoAcceso): boolean {
-  return !!(env.ADMIN_USUARIO ?? "").length && leerHash(env.ADMIN_CLAVE_HASH) !== null && enc.encode(env.SESION_SECRETO ?? "").length >= MIN_SECRETO_BYTES;
+/** ¿Hay un secreto de sesión utilizable (32+ bytes)? */
+export function secretoValido(env: EntornoAcceso): boolean {
+  return enc.encode(env.SESION_SECRETO ?? "").length >= MIN_SECRETO_BYTES;
+}
+
+export interface CuentaActiva {
+  usuario: string;
+  claveHash: string;
+  /** 0 = respaldo de entorno; si no, la `version` de la fila. */
+  version: number;
+  origen: "base" | "entorno";
+}
+
+/**
+ * Credenciales vigentes: la fila de D1 si existe; si no, el respaldo ADMIN_USUARIO + ADMIN_CLAVE_HASH (hash con formato válido);
+ * si no hay ninguna, null. Usuario normalizado. Sin la tabla (migración sin aplicar) rige el entorno; otros errores de la base se propagan.
+ */
+export async function cargarCuenta(env: EntornoAcceso): Promise<CuentaActiva | null> {
+  if (env.DB) {
+    let fila = null;
+    try {
+      fila = await leerCuenta(env.DB);
+    } catch (e) {
+      if (!/no such table/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    }
+    if (fila) return { usuario: normalizarUsuario(fila.usuario), claveHash: fila.claveHash, version: fila.version, origen: "base" };
+  }
+  const usuario = normalizarUsuario(env.ADMIN_USUARIO ?? "");
+  if (!usuario || leerHash(env.ADMIN_CLAVE_HASH) === null) return null;
+  return { usuario, claveHash: env.ADMIN_CLAVE_HASH!, version: 0, origen: "entorno" };
 }
 
 export async function verificarAcceso(request: Request, env: EntornoAcceso, ahora: number = Date.now()): Promise<ResultadoAcceso> {
   if (env.ADMIN_LOCAL === "1" && esLocal(request)) return { ok: true, usuario: USUARIO_LOCAL };
-  if (!panelConfigurado(env)) return { ok: false, status: 503, mensaje: "panel sin configurar" };
+  const cuenta = secretoValido(env) ? await cargarCuenta(env) : null;
+  if (!cuenta) return { ok: false, status: 503, mensaje: "panel sin configurar" };
   const token = leerCookie(request, NOMBRE_COOKIE);
-  const usuario = token ? await leerToken(token, env.SESION_SECRETO!, ahora) : null;
-  if (usuario === null || !igualesConstante(enc.encode(usuario), enc.encode(env.ADMIN_USUARIO!))) return { ok: false, status: 401, mensaje: "No autorizado" };
-  return { ok: true, usuario };
+  const t = token ? await leerToken(token, env.SESION_SECRETO!, ahora) : null;
+  if (!t || t.version !== cuenta.version || !igualesConstante(enc.encode(normalizarUsuario(t.usuario)), enc.encode(cuenta.usuario))) {
+    return { ok: false, status: 401, mensaje: "No autorizado" };
+  }
+  return { ok: true, usuario: cuenta.usuario };
 }
 
 // ---- API: /api/admin/* ----

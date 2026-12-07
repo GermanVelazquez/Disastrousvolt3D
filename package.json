@@ -12,7 +12,8 @@
     "db:seed": "pnpm --filter @dv/sync run seed && wrangler d1 execute DB --local --file migrations-seed/seed.sql",
     "dev:full": "pnpm build && wrangler pages dev",
     "typecheck:api": "tsc -p functions --noEmit",
-    "admin:clave": "node scripts/admin-clave.mjs"
+    "admin:crear": "node scripts/admin-crear.mjs",
+    "admin:secreto": "node scripts/admin-secreto.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

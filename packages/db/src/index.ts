@@ -3,3 +3,4 @@ export * from "./catalogo";
 export * from "./seed";
 export * from "./admin";
 export * from "./login";
+export * from "./cuenta";

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Boxes, ClipboardList, ExternalLink, Image as ImagenIcon, LogOut, Palette, Rocket, Settings, Tags, Truck } from "lucide-react";
+import { Boxes, ClipboardList, ExternalLink, Image as ImagenIcon, LogOut, Palette, UserCog, Rocket, Settings, Tags, Truck } from "lucide-react";
 import type { PublicarRespuesta } from "@dv/schema";
 import { LogoCubo } from "@/components/Logo";
 import { api, cerrarSesion, comoPanel } from "@/lib/admin-api";
@@ -32,8 +32,8 @@ function PantallaAcceso({ error }: { error: ErrorPanel }) {
     texto = (
       <>
         Falta configurar el acceso. En tu computadora, el panel solo abre si arrancás el sitio con <code>ADMIN_LOCAL=1</code> (por ejemplo{" "}
-        <code>wrangler pages dev --binding ADMIN_LOCAL=1</code>) y entrás por <code>localhost</code>. En producción hacen falta los secretos <code>ADMIN_USUARIO</code>,{" "}
-        <code>ADMIN_CLAVE_HASH</code> y <code>SESION_SECRETO</code> (mirá el README).
+        <code>wrangler pages dev --binding ADMIN_LOCAL=1</code>) y entrás por <code>localhost</code>. En producción hace falta una cuenta (corré <code>pnpm admin:crear</code>, o cargá <code>ADMIN_USUARIO</code> y{" "}
+        <code>ADMIN_CLAVE_HASH</code> como respaldo inicial) y el secreto <code>SESION_SECRETO</code> (mirá el README).
       </>
     );
   } else if (error.tipo === "no-existe") {
@@ -66,8 +66,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
       (r) => vivo && setSesion({ fase: "ok", usuario: r.usuario }),
       (e) => vivo && setSesion({ fase: "error", error: comoPanel(e) }),
     );
+    // "Mi cuenta" avisa cuando cambia el usuario, para que el saludo no quede viejo.
+    const alCambiarUsuario = (ev: Event) => {
+      const usuario = (ev as CustomEvent<string>).detail;
+      if (vivo && usuario) setSesion({ fase: "ok", usuario });
+    };
+    window.addEventListener("dv-cuenta", alCambiarUsuario);
     return () => {
       vivo = false;
+      window.removeEventListener("dv-cuenta", alCambiarUsuario);
     };
   }, []);
 
@@ -116,6 +123,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <Rocket size={18} aria-hidden="true" />
               {publicando ? "Publicando…" : "Publicar cambios"}
             </button>
+            <Link href="/admin/cuenta" aria-current={pathname.startsWith("/admin/cuenta") ? "page" : undefined} className="inline-flex min-h-toque items-center gap-1.5 rounded-pill border border-white/40 bg-transparent px-4 text-sm font-bold text-white hover:bg-white/10">
+              <UserCog size={16} aria-hidden="true" />
+              Mi cuenta
+            </Link>
             <button type="button" onClick={() => void salir()} disabled={saliendo} className="inline-flex min-h-toque items-center gap-1.5 rounded-pill border border-white/40 bg-transparent px-4 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">
               <LogOut size={16} aria-hidden="true" />
               {saliendo ? "Saliendo…" : "Cerrar sesión"}

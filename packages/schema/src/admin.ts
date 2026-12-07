@@ -6,6 +6,9 @@
  *   POST   /api/admin/login                      ← LoginSchema { usuario, clave } → { usuario } + cookie `dv_sesion` (401, 429 bloqueado, 503 sin configurar)
  *   POST   /api/admin/logout                     → 200, borra la cookie
  *   GET    /api/admin/yo                         → { usuario: string }
+ *   POST   /api/admin/cuenta                     ← CuentaCambioSchema { claveActual, usuarioNuevo?, claveNueva? } → { usuario } + cookie `dv_sesion` nueva
+ *          (400 validación o nada que cambiar, 401 clave actual incorrecta (cuenta para el bloqueo por IP), 409 la cuenta cambió, 429, 503;
+ *           crea la fila `admin_cuenta` si no existe (a partir del respaldo ADMIN_USUARIO/ADMIN_CLAVE_HASH) o la actualiza y sube `version`)
  *   GET    /api/admin/productos                  → ProductoAdmin[]   (incluye pausados)
  *   GET    /api/admin/productos/:id              → ProductoAdmin
  *   PUT    /api/admin/productos/:id              ← ProductoEntrada (crea o reemplaza; id del body = :id) → ProductoAdmin
@@ -41,6 +44,54 @@ const texto = (max: number) => z.string().trim().max(max);
 
 export const LoginSchema = z.object({ usuario: z.string().trim().min(1).max(100), clave: z.string().min(1).max(200) });
 export type Login = z.infer<typeof LoginSchema>;
+
+// ---- Cuenta del panel (usuario + contraseña): reglas compartidas por la API, el panel y `pnpm admin:crear` ----
+
+export const USUARIO_MIN = 3;
+export const USUARIO_MAX = 40;
+export const CLAVE_MIN = 12;
+export const CLAVE_MAX = 200;
+const USUARIO_CARACTERES = /^[\p{L}\p{N}._-]+$/u;
+
+/** Usuario como se guarda y compara: recortado y en NFC (case-sensitive). */
+export const normalizarUsuarioCuenta = (u: string): string => u.normalize("NFC").trim();
+
+/** Mensaje de error del usuario (ya normalizado), o null si es válido. */
+export function errorUsuarioNuevo(u: string): string | null {
+  const largo = [...u].length;
+  if (largo < USUARIO_MIN || largo > USUARIO_MAX) return `El usuario debe tener entre ${USUARIO_MIN} y ${USUARIO_MAX} caracteres.`;
+  if (!USUARIO_CARACTERES.test(u)) return "El usuario solo puede llevar letras, números y los símbolos . _ - (sin espacios).";
+  return null;
+}
+
+/** Mensaje de error de la contraseña nueva (se cuentan caracteres, no bytes), o null si es válida. */
+export function errorClaveNueva(c: string): string | null {
+  const largo = [...c].length;
+  if (largo < CLAVE_MIN) return `La contraseña nueva debe tener al menos ${CLAVE_MIN} caracteres.`;
+  if (largo > CLAVE_MAX) return `La contraseña nueva no puede pasar de ${CLAVE_MAX} caracteres.`;
+  return null;
+}
+
+const UsuarioNuevoSchema = z
+  .string()
+  .max(200)
+  .transform(normalizarUsuarioCuenta)
+  .superRefine((u, ctx) => {
+    const e = errorUsuarioNuevo(u);
+    if (e) ctx.addIssue({ code: z.ZodIssueCode.custom, message: e });
+  });
+const ClaveNuevaSchema = z.string().superRefine((c, ctx) => {
+  const e = errorClaveNueva(c);
+  if (e) ctx.addIssue({ code: z.ZodIssueCode.custom, message: e });
+});
+
+/** POST /api/admin/cuenta: `claveActual` obligatoria; `usuarioNuevo` y/o `claveNueva` opcionales (al menos uno cambia algo). */
+export const CuentaCambioSchema = z.object({
+  claveActual: z.string().min(1).max(CLAVE_MAX),
+  usuarioNuevo: UsuarioNuevoSchema.optional(),
+  claveNueva: ClaveNuevaSchema.optional(),
+});
+export type CuentaCambio = z.infer<typeof CuentaCambioSchema>;
 
 export const ErrorApiSchema = z.object({ error: z.string(), detalles: z.array(z.string()).optional() });
 export type ErrorApi = z.infer<typeof ErrorApiSchema>;

@@ -38,6 +38,9 @@ export function igualesConstante(a: Uint8Array, b: Uint8Array): boolean {
   return d === 0;
 }
 
+/** Usuario como se guarda y compara: NFC (`ñ` igual en cualquier teclado) y sin espacios en los costados; distingue mayúsculas. */
+export const normalizarUsuario = (u: string): string => u.normalize("NFC").trim();
+
 // ---- contraseña ----
 
 export interface HashClave {

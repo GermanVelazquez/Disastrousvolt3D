@@ -13,7 +13,7 @@ Todo corre en **Cloudflare**: no hace falta Google Sheets ni Google Drive.
 | API | `functions/` + `packages/api` | Cloudflare Pages Functions: `/api/catalogo`, `/api/admin/*` (protegida), `/api/pedidos`, `/api/cotizar`, `/fotos/*`. |
 | Base de datos | Cloudflare **D1** (`DB`) | Productos, categorías, colores, fotos, banners, entregas, configuración y pedidos. Esquema en `migrations/`; acceso en `packages/db`. |
 | Fotos | Cloudflare **R2** (`FOTOS`) | Las fotos que subís desde el panel (WebP, achicadas en el navegador). Se sirven en `/fotos/...`. |
-| Acceso al panel | Login propio (`packages/api/src/auth.ts`) | Un solo usuario y contraseña; sesión por cookie. Ver "Cómo están separados la tienda y el panel". |
+| Acceso al panel | Login propio (`packages/api/src/auth.ts`) | Un solo usuario y contraseña (guardados cifrados en D1); sesión por cookie. Ver "Cómo están separados la tienda y el panel". |
 | Publicación | `apps/sync` | En el build lee el catálogo de `/api/catalogo` (`CATALOGO_URL`) y genera las páginas. Sin `CATALOGO_URL` usa los CSV de `sheet/` en local; en Cloudflare Pages (`CF_PAGES=1`) publica una tienda vacía. Con `CATALOGO_URL` caída el build falla y queda la versión anterior. |
 | Contrato | `packages/schema` | Esquema (zod) del catálogo, el panel, los pedidos y la cotización de envíos. |
 | Envíos | `packages/envios`, `functions/api/cotizar.ts` | Cotización de envíos en el momento con Andreani (función de Cloudflare Pages). Ver "Envíos con Andreani". |
@@ -42,13 +42,13 @@ pnpm build                   # build estático en apps/web/out
 
 - **La tienda es 100 % estática:** sus páginas y `/_next/static/*` son archivos que sirve Cloudflare directamente, sin ejecutar código (no gastan el límite de 100.000 invocaciones diarias del plan gratis). Los archivos `_routes.json` que genera el build solo mandan a funciones `/api/*`, `/fotos/*` y `/admin*`.
 - **El panel (`/admin`) está detrás de un login.** Sin sesión válida, `/admin` y `/admin/*` redirigen a `/admin/login`, los datos internos de Next (`/admin.txt`, `/admin/*.txt`) responden 401 y toda la API `/api/admin/*` responde 401. Solo `/admin/login` es público.
-- **Un solo usuario.** Contraseña guardada como hash (PBKDF2-SHA256, nunca en texto plano), sesión de 12 horas en una cookie `HttpOnly`/`Secure`/`SameSite=Strict` firmada, y bloqueo de 15 minutos tras 5 intentos fallidos desde la misma IP.
-- **Cerrado hasta configurarlo:** si faltan los secretos de producción (ver abajo) el panel no se puede abrir (la API responde 503 "panel sin configurar").
+- **Un solo usuario.** Usuario y contraseña en la tabla D1 `admin_cuenta` (la contraseña como hash PBKDF2-SHA256, nunca en texto plano), sesión de 12 horas en una cookie `HttpOnly`/`Secure`/`SameSite=Strict` firmada, y bloqueo de 15 minutos tras 5 intentos fallidos desde la misma IP.
+- **Cerrado hasta configurarlo:** si no hay cuenta (ni en la base ni el respaldo `ADMIN_USUARIO`/`ADMIN_CLAVE_HASH`) o falta `SESION_SECRETO` (ver abajo), el panel no se puede abrir (la API responde 503 "panel sin configurar").
 - **Cloudflare Access es opcional:** ya no hace falta ni el código lo usa. Si querés una segunda capa, podés ponerla en el borde sobre `/admin*` y `/api/admin*` sin tocar nada del proyecto.
 
 ## Probar el panel en tu compu
 
-1. Copiá `.dev.vars.example` a `.dev.vars` y dejá `ADMIN_LOCAL=1`. Abre el panel sin login ("por ahora libre"), así que **solo** en tu compu: el servidor lo ignora fuera de `localhost`/`127.0.0.1`, no lo cargues nunca en Cloudflare y no levantes el servidor local con `--ip 0.0.0.0` (alguien de tu red podría entrar al panel). Para probar el login real en local, ver `.dev.vars.example` (cargá las tres variables del login y sacá `ADMIN_LOCAL`).
+1. Copiá `.dev.vars.example` a `.dev.vars` y dejá `ADMIN_LOCAL=1`. Abre el panel sin login ("por ahora libre"), así que **solo** en tu compu: el servidor lo ignora fuera de `localhost`/`127.0.0.1`, no lo cargues nunca en Cloudflare y no levantes el servidor local con `--ip 0.0.0.0` (alguien de tu red podría entrar al panel). Para probar el login real en local: sacá `ADMIN_LOCAL`, corré `pnpm admin:crear --local` y poné un `SESION_SECRETO` de prueba en `.dev.vars` (`pnpm admin:secreto`). "Mi cuenta" también funciona con `ADMIN_LOCAL=1` (cambia la cuenta de la base local).
 2. `pnpm db:migrar` y `pnpm db:seed` (una vez).
 3. `pnpm dev:full` y abrí **http://localhost:8788/admin**.
 4. Los cambios del panel se guardan en la base local. Para verlos en la tienda local, volvé a correr `pnpm dev:full` (en producción lo hace el botón "Publicar cambios").
@@ -106,12 +106,18 @@ Se hace una sola vez. Necesitás una cuenta de Cloudflare (gratis) y, recomendad
 3. **Fotos:** `npx wrangler r2 bucket create disastrousvolt-fotos`.
 4. **Tablas:** `npx wrangler d1 migrations apply DB --remote`. Nada más: **la base de producción empieza completamente vacía** (sin seed; `migrations-seed/seed.sql` es solo para desarrollo local y reemplazaría tus datos).
 5. **Proyecto de Pages:** en el panel de Cloudflare, Workers y Pages › Crear › Pages › Conectar a Git, elegí el repositorio. Build command `pnpm build`, output `apps/web/out`, directorio raíz `/`. Las conexiones a D1 y R2 salen de `wrangler.toml`.
-6. **Usuario y contraseña del panel:** corré `pnpm admin:clave`. Te pide la contraseña (mínimo 12 caracteres, se escribe sin mostrarse; también acepta `echo "clave" | pnpm admin:clave`) e imprime `ADMIN_CLAVE_HASH` y un `SESION_SECRETO` nuevo. No guarda nada en disco. Cargá los tres como **secretos** del proyecto (cada comando te pide el valor):
-   - `npx wrangler pages secret put ADMIN_USUARIO --project-name disastrousvolt3d` (el nombre de usuario que quieras)
-   - `npx wrangler pages secret put ADMIN_CLAVE_HASH --project-name disastrousvolt3d`
-   - `npx wrangler pages secret put SESION_SECRETO --project-name disastrousvolt3d`
+6. **Login del panel:** es solo **usuario + contraseña**. Se guardan cifrados en la base (tabla `admin_cuenta`, migración 0004: ya la aplicó el paso 4, o volvé a correr `npx wrangler d1 migrations apply DB --remote`). Tenés tres formas de crearlos:
+   - **Respaldo inicial (lo que ya está cargado):** si todavía no hay cuenta en la base, el panel acepta `ADMIN_USUARIO` y `ADMIN_CLAVE_HASH` (secretos de Cloudflare Pages). Alcanza para entrar la primera vez.
+   - **Desde el panel:** entrá y abrí **Mi cuenta** (arriba, al lado de "Cerrar sesión"): ahí cambiás la contraseña y, si querés, el usuario. Se guarda en la base y desde ese momento el respaldo `ADMIN_*` **deja de usarse**.
+   - **Desde tu compu (alternativa o recuperación si te olvidaste):** `pnpm admin:crear` te pide usuario y contraseña (de 12 caracteres o más, la contraseña se escribe oculta y dos veces) y la guarda en la base de Cloudflare con `wrangler d1 execute`. Si te dice que no estás conectado, corré antes `npx wrangler login`. Con `pnpm admin:crear --local` lo hace en la base local. Volver a correrlo reemplaza la cuenta y cierra las sesiones abiertas. No imprime ni guarda en disco la contraseña ni el hash.
 
-   (o en Settings › Variables and Secrets › *Secret*). Sin los tres el panel queda cerrado ("panel sin configurar"). Los secretos se aplican en el próximo despliegue.
+   **`SESION_SECRETO` (una sola vez):** es la clave que firma las sesiones (32 bytes o más). Generala y cargala de una, sin verla ni copiarla (los `--` y el `--silent` importan):
+
+   ```bash
+   pnpm --silent admin:secreto | npx wrangler pages secret put SESION_SECRETO --project-name disastrousvolt3d
+   ```
+
+   Sin `SESION_SECRETO`, o sin ninguna cuenta (ni en la base ni en el respaldo), el panel queda cerrado ("panel sin configurar"). Los secretos se aplican en el próximo despliegue. **No pegues ningún secreto en chats ni capturas.** Cambiar `SESION_SECRETO` cierra todas las sesiones.
 7. **Deploy hook:** en el proyecto de Pages, Settings › Builds › Deploy hooks › crear uno y copiar la URL.
 8. **Variables del proyecto** (Settings › Variables, como *secret*): `DEPLOY_HOOK_URL` y `CATALOGO_URL` = `https://<tu-dominio>/api/catalogo`. **No** definas `ADMIN_LOCAL` en Cloudflare.
 9. **Protección contra abuso (recomendado):** Security › WAF › Rate limiting, por ejemplo 10 pedidos por minuto por IP en `/api/pedidos`.
@@ -132,14 +138,14 @@ Desarrollo local sin cambios: `pnpm sync` (sin `CF_PAGES`) sigue leyendo `sheet/
 
 **Sin GitHub:** se puede publicar a mano con `CATALOGO_URL=https://<tu-dominio>/api/catalogo pnpm build` y `npx wrangler pages deploy`, pero el botón "Publicar cambios" no va a funcionar.
 
-### Cambiar la contraseña (o cerrar todas las sesiones)
+### Cambiar la contraseña, recuperarla o cerrar las sesiones
 
-1. `pnpm admin:clave` con la contraseña nueva.
-2. `npx wrangler pages secret put ADMIN_CLAVE_HASH --project-name disastrousvolt3d` y pegá el hash nuevo. Para **cerrar también las sesiones abiertas**, cargá además el `SESION_SECRETO` nuevo que imprimió (cambiarlo invalida todas las cookies). Cambiar `ADMIN_USUARIO` también las invalida.
-3. Volvé a desplegar (por ejemplo, con "Publicar cambios" o *Retry deployment* en Cloudflare).
-4. Si te bloqueaste por intentos fallidos, esperá 15 minutos o borrá la fila: `npx wrangler d1 execute DB --remote --command "DELETE FROM login_intentos"`.
+1. **Cambiarla:** en el panel, **Mi cuenta** → contraseña actual, contraseña nueva (dos veces; 12 caracteres o más) y, si querés, usuario nuevo (de 3 a 40 caracteres: letras —también con tilde o ñ—, números y `. _ -`, sin espacios; se distinguen mayúsculas). Seguís con la sesión abierta; las demás sesiones se cierran.
+2. **Te olvidaste la contraseña:** corré `pnpm admin:crear` en tu compu (necesita `npx wrangler login` una vez). Reemplaza la cuenta.
+3. **Cerrar todas las sesiones:** cambiar la contraseña o el usuario ya las cierra; también rotar `SESION_SECRETO` (paso 6).
+4. Si te bloqueaste por intentos fallidos (5 por IP, también al errar la contraseña actual en "Mi cuenta"), esperá 15 minutos o borrá la fila: `npx wrangler d1 execute DB --remote --command "DELETE FROM login_intentos"`.
 
-Iteraciones del hash: 30000, pensado para el límite de CPU del plan gratis de Workers (Cloudflare tampoco acepta más de 100000). `pnpm admin:clave --iteraciones N` permite cambiarlo; el valor viaja dentro del hash.
+El usuario puede llevar ñ y tildes: se compara en forma normalizada (NFC), así que `pequeñadisas` entra igual desde cualquier teclado. Iteraciones del hash: 30000, pensado para el límite de CPU del plan gratis de Workers (Cloudflare tampoco acepta más de 100000); el valor viaja dentro del hash.
 
 ## Pendiente / supuestos
 
