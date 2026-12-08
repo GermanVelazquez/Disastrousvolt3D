@@ -75,9 +75,9 @@ export function BannersAdmin() {
     }
   };
 
-  const usarEncuadre = async (foto: Blob, focoMovil: number) => {
+  const usarEncuadre = async (foto: Blob, focoMovil: number, colorFondo: string) => {
     const subida = await subirFotoBanner(foto);
-    setForm((x) => ({ ...x, imagen: subida.clave, imagenUrl: subida.url, focoMovil }));
+    setForm((x) => ({ ...x, imagen: subida.clave, imagenUrl: subida.url, focoMovil, colorFondo }));
     setEncuadrando(null);
   };
 
@@ -254,7 +254,7 @@ export function BannersAdmin() {
           )}
         </section>
       </div>
-      {encuadrando ? <EncuadreBanner archivo={encuadrando} focoInicial={form.focoMovil} onUsar={usarEncuadre} onCancelar={() => setEncuadrando(null)} /> : null}
+      {encuadrando ? <EncuadreBanner archivo={encuadrando} focoInicial={form.focoMovil} colorInicial={form.colorFondo} onUsar={usarEncuadre} onCancelar={() => setEncuadrando(null)} /> : null}
     </div>
   );
 }

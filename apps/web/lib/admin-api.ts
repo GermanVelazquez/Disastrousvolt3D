@@ -1,7 +1,7 @@
 import type { CuentaCambio, FotoSubida } from "@dv/schema";
 import { rutaLogin } from "./admin-login";
 import { errorDesdeApi, LADO_MAYOR_FOTO, tamanoImagen, type ErrorPanel } from "./admin-helpers";
-import { tamanoExportacion, type Rect } from "./banner-encuadre";
+import { colorPromedio, rectDestino, tamanoExportacion, type Rect } from "./banner-encuadre";
 
 /** Error de la API del panel ya traducido para mostrar. */
 export class ApiFallo extends Error {
@@ -77,23 +77,41 @@ export async function prepararFoto(archivo: File, ladoMayor = LADO_MAYOR_FOTO): 
 }
 
 /**
- * Recorta `rect` (píxeles de la foto original) de una imagen ya cargada y lo exporta a WebP (si el navegador no sabe, JPEG)
- * de hasta 2400 px de ancho con la proporción del carrusel; no agranda el recorte.
+ * Exporta lo que muestra el marco (S18) a WebP (si el navegador no sabe, JPEG): `rect` es el rectángulo de la foto (en píxeles
+ * originales, de `ancho` × `alto`) que ocupa el marco y puede salirse de la foto. El lienzo mide hasta 2400 px de ancho con la
+ * proporción del carrusel, sin dar más resolución que la foto; se pinta con `fondo` y encima la foto en su lugar.
  */
-export async function recortarFoto(origen: CanvasImageSource, rect: Rect): Promise<Blob> {
-  const { ancho, alto } = tamanoExportacion(rect.w);
+export async function recortarFoto(origen: CanvasImageSource, rect: Rect, ancho: number, alto: number, fondo: string): Promise<Blob> {
+  const t = tamanoExportacion(rect.w);
   const canvas = document.createElement("canvas");
-  canvas.width = ancho;
-  canvas.height = alto;
+  canvas.width = t.ancho;
+  canvas.height = t.alto;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("sin canvas");
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(origen, rect.x, rect.y, rect.w, rect.h, 0, 0, ancho, alto);
+  ctx.fillStyle = fondo;
+  ctx.fillRect(0, 0, t.ancho, t.alto);
+  const d = rectDestino(rect, ancho, alto, t.ancho, t.alto);
+  ctx.drawImage(origen, 0, 0, ancho, alto, d.x, d.y, d.w, d.h);
   const webp = await aBlob(canvas, "image/webp", 0.88);
   if (webp && webp.type === "image/webp") return webp;
   const jpeg = await aBlob(canvas, "image/jpeg", 0.9);
   if (!jpeg) throw new Error("no se pudo convertir la imagen");
   return jpeg;
+}
+
+/** Color promedio de la foto (#RRGGBB), calculado en un lienzo chico de 32 px de lado mayor. */
+export function colorPromedioFoto(origen: CanvasImageSource, ancho: number, alto: number): string {
+  const k = 32 / Math.max(ancho, alto, 1);
+  const w = Math.max(1, Math.round(ancho * k));
+  const h = Math.max(1, Math.round(alto * k));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("sin canvas");
+  ctx.drawImage(origen, 0, 0, w, h);
+  return colorPromedio(ctx.getImageData(0, 0, w, h).data);
 }
 
 /** Resultado del intento de login: ok, o el estado HTTP (0 = sin conexión) para mostrar el mensaje. */

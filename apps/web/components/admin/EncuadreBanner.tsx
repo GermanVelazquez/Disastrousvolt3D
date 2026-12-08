@@ -1,11 +1,20 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Crosshair, X } from "lucide-react";
-import { comoPanel, recortarFoto } from "@/lib/admin-api";
+import { Crosshair, Maximize2, Minimize2, X } from "lucide-react";
+import { colorPromedioFoto, comoPanel, recortarFoto } from "@/lib/admin-api";
 import {
-  ASPECTO_BANNER, ASPECTO_MOVIL, centrar, estiloImagenEnCaja, moverPorPantalla, rectMovil, rectRecorte, tamanoExportacion,
-  zoomar, zoomPellizco, zoomRueda, ZOOM_MAX, ZOOM_MIN, type Encuadre,
+  ASPECTO_BANNER, ASPECTO_MOVIL, centrar, centrarEn, estiloImagenEnCaja, fotoEntera, moverPorPantalla, rectMovil, rectRecorte, tamanoExportacion,
+  zoomar, zoomMinimo, zoomPellizco, zoomRueda, ZOOM_MAX, type Encuadre,
 } from "@/lib/banner-encuadre";
+
+/** Colores rápidos: los de la tienda (fondo, superficie, texto, dorado). "Color de la foto" se calcula de la foto. */
+const MUESTRAS = [
+  { nombre: "Fondo", color: "#FBF8F2" },
+  { nombre: "Blanco", color: "#FFFFFF" },
+  { nombre: "Texto", color: "#2A2419" },
+  { nombre: "Dorado", color: "#D4A72C" },
+];
+const esHex = (c: string) => /^#[0-9A-Fa-f]{6}$/.test(c);
 import { botonPrimario, botonSecundario, CajaError } from "./ui";
 
 const pct = (n: number) => `${n}%`;
@@ -23,11 +32,13 @@ function FotoEnCaja({ url, rect, ancho, alto }: { url: string; rect: { x: number
  * Editor de encuadre (S17): mueve, acerca y recorta la foto con la proporción del carrusel de la compu, con vista previa
  * de compu y celular y el foco del celular. La foto original vive solo en memoria mientras se edita.
  */
-export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
+export function EncuadreBanner({ archivo, focoInicial, colorInicial, onUsar, onCancelar }: {
   archivo: File;
   focoInicial: number;
-  /** Sube la foto recortada y guarda el foco; si falla, lanza el error y el editor lo muestra sin cerrarse. */
-  onUsar: (foto: Blob, focoMovil: number) => Promise<void>;
+  /** Color de fondo con el que arranca el editor (el `colorFondo` del banner). */
+  colorInicial: string;
+  /** Sube la foto encuadrada y guarda el foco y el color de fondo; si falla, lanza el error y el editor lo muestra sin cerrarse. */
+  onUsar: (foto: Blob, focoMovil: number, colorFondo: string) => Promise<void>;
   onCancelar: () => void;
 }) {
   const url = useMemo(() => URL.createObjectURL(archivo), [archivo]);
@@ -37,6 +48,8 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
   const [dim, setDim] = useState<{ ancho: number; alto: number } | null>(null);
   const [enc, setEnc] = useState<Encuadre>({ zoom: 1, cx: 0, cy: 0 });
   const [foco, setFoco] = useState(focoInicial);
+  const [fondo, setFondo] = useState(esHex(colorInicial) ? colorInicial.toUpperCase() : "#FBF8F2");
+  const [colorFoto, setColorFoto] = useState<string | null>(null);
   const [falloCarga, setFalloCarga] = useState(false);
   const [trabajando, setTrabajando] = useState(false);
   const [errores, setErrores] = useState<string[]>([]);
@@ -49,6 +62,11 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
     if (!el || !el.naturalWidth) return setFalloCarga(true);
     setDim({ ancho: el.naturalWidth, alto: el.naturalHeight });
     setEnc(centrar(el.naturalWidth, el.naturalHeight));
+    try {
+      setColorFoto(colorPromedioFoto(el, el.naturalWidth, el.naturalHeight));
+    } catch {
+      setColorFoto(null);
+    }
     marco.current?.focus();
   };
 
@@ -58,7 +76,7 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
     if (!el || !dim) return;
     const rueda = (ev: WheelEvent) => {
       ev.preventDefault();
-      setEnc((e) => zoomar(e, zoomRueda(e.zoom, ev.deltaY), dim.ancho, dim.alto));
+      setEnc((e) => zoomar(e, zoomRueda(e.zoom, ev.deltaY, dim.ancho, dim.alto), dim.ancho, dim.alto));
     };
     el.addEventListener("wheel", rueda, { passive: false });
     return () => el.removeEventListener("wheel", rueda);
@@ -82,7 +100,7 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
     punteros.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (punteros.current.size === 2 && pellizco.current) {
       const p = pellizco.current;
-      const z = zoomPellizco(p.zoom, p.dist, distancia());
+      const z = zoomPellizco(p.zoom, p.dist, distancia(), dim.ancho, dim.alto);
       setEnc((e) => zoomar(e, z, dim.ancho, dim.alto));
     } else if (punteros.current.size === 1) {
       const dx = ev.clientX - antes.x;
@@ -116,8 +134,8 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
     setErrores([]);
     setTrabajando(true);
     try {
-      const foto = await recortarFoto(el, rectRecorte(dim.ancho, dim.alto, enc));
-      await onUsar(foto, foco);
+      const foto = await recortarFoto(el, rectRecorte(dim.ancho, dim.alto, enc), dim.ancho, dim.alto, fondo);
+      await onUsar(foto, foco, fondo);
     } catch (e) {
       const p = comoPanel(e);
       setErrores([p.mensaje + (p.detalles.length ? " (" + p.detalles.join("; ") + ")" : "")]);
@@ -125,6 +143,7 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
     }
   };
 
+  const zmin = dim ? zoomMinimo(dim.ancho, dim.alto) : 0.5;
   const rect = dim ? rectRecorte(dim.ancho, dim.alto, enc) : null;
   const rm = rect ? rectMovil(rect, foco) : null;
   const final = rect ? tamanoExportacion(rect.w) : null;
@@ -137,7 +156,7 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
           <h2 id="encuadre-titulo" className="m-0 font-titulo text-xl font-extrabold">Encuadrar la foto</h2>
           <button type="button" onClick={onCancelar} disabled={trabajando} aria-label="Cerrar sin guardar el encuadre" className="flex h-11 w-11 flex-none items-center justify-center rounded-full border-0 bg-transparent text-texto hover:bg-crema-suave"><X size={22} aria-hidden="true" /></button>
         </div>
-        <p className="m-0 mb-3 text-sm text-texto-2">Arrastrá la foto para moverla y usá la barra (o la rueda del mouse, o dos dedos) para acercarla. Lo que queda dentro del marco es lo que se ve en la compu.</p>
+        <p className="m-0 mb-3 text-sm text-texto-2">Arrastrá la foto para moverla y usá la barra (o la rueda del mouse, o dos dedos) para agrandarla o achicarla, incluso hasta que entre entera. Lo que queda dentro del marco es lo que se ve en la compu; si sobra lugar, se pinta con el color de fondo.</p>
 
         {falloCarga ? <CajaError errores={["No se pudo abrir esa foto. Probá con otra (JPG, PNG o WebP)."]} /> : null}
 
@@ -152,8 +171,8 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
           onPointerUp={arriba}
           onPointerCancel={arriba}
           onKeyDown={teclado}
-          className="relative w-full cursor-grab touch-none select-none overflow-hidden rounded-[20px] border-2 border-dorado bg-texto/80 outline-none focus-visible:ring-4 focus-visible:ring-dorado/50 active:cursor-grabbing"
-          style={{ aspectRatio: String(ASPECTO_BANNER) }}
+          className="relative w-full cursor-grab touch-none select-none overflow-hidden rounded-[20px] border-2 border-dorado outline-none focus-visible:ring-4 focus-visible:ring-dorado/50 active:cursor-grabbing"
+          style={{ aspectRatio: String(ASPECTO_BANNER), background: fondo }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img ref={img} src={url} alt="" onLoad={alCargar} onError={() => setFalloCarga(true)} draggable={false} className={dim ? "hidden" : "absolute left-0 top-0 h-px w-px opacity-0"} />
@@ -165,22 +184,44 @@ export function EncuadreBanner({ archivo, focoInicial, onUsar, onCancelar }: {
         </div>
         <p className="m-0 mt-1 text-[13px] text-texto-2">La franja con líneas punteadas es lo que se ve en el celular.</p>
 
-        <div className="mt-3 grid items-center gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <label htmlFor="encuadre-zoom" className="text-sm font-extrabold">Acercar</label>
-          <input id="encuadre-zoom" type="range" min={ZOOM_MIN} max={ZOOM_MAX} step={0.01} value={enc.zoom} disabled={!dim} onChange={(e) => dim && setEnc((x) => zoomar(x, Number(e.target.value), dim.ancho, dim.alto))} aria-valuetext={`${enc.zoom.toFixed(1)} veces`} className={rango} />
-          <button type="button" onClick={() => dim && setEnc(centrar(dim.ancho, dim.alto))} disabled={!dim} className={botonSecundario}><Crosshair size={18} aria-hidden="true" />Centrar</button>
+        <div className="mt-3 grid items-center gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+          <label htmlFor="encuadre-zoom" className="text-sm font-extrabold">Tamaño de la foto</label>
+          <input id="encuadre-zoom" type="range" min={zmin} max={ZOOM_MAX} step={0.01} value={enc.zoom} disabled={!dim} onChange={(e) => dim && setEnc((x) => zoomar(x, Number(e.target.value), dim.ancho, dim.alto))} aria-valuetext={`${enc.zoom.toFixed(1)} veces`} className={rango} />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" onClick={() => dim && setEnc(fotoEntera(dim.ancho, dim.alto))} disabled={!dim} className={botonSecundario}><Minimize2 size={18} aria-hidden="true" />Foto entera</button>
+          <button type="button" onClick={() => dim && setEnc(centrar(dim.ancho, dim.alto))} disabled={!dim} className={botonSecundario}><Maximize2 size={18} aria-hidden="true" />Llenar el marco</button>
+          <button type="button" onClick={() => dim && setEnc((e) => centrarEn(e, dim.ancho, dim.alto))} disabled={!dim} className={botonSecundario}><Crosshair size={18} aria-hidden="true" />Centrar</button>
+        </div>
+
+        <div className="mt-3" role="group" aria-label="Color de fondo">
+          <p className="m-0 mb-1 text-sm font-extrabold">Color de fondo</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="color" value={fondo} onChange={(e) => setFondo(e.target.value.toUpperCase())} aria-label="Color de fondo: elegir color" className="h-11 w-14 flex-none cursor-pointer rounded-[10px] border border-borde-campo bg-crema-suave p-1" />
+            {MUESTRAS.map((m) => (
+              <button key={m.color} type="button" onClick={() => setFondo(m.color)} aria-pressed={fondo === m.color} className={botonSecundario + (fondo === m.color ? " border-texto" : "")}>
+                <span aria-hidden="true" className="h-5 w-5 flex-none rounded-full border border-borde-campo" style={{ background: m.color }} />{m.nombre}
+              </button>
+            ))}
+            {colorFoto ? (
+              <button type="button" onClick={() => setFondo(colorFoto)} aria-pressed={fondo === colorFoto} className={botonSecundario + (fondo === colorFoto ? " border-texto" : "")}>
+                <span aria-hidden="true" className="h-5 w-5 flex-none rounded-full border border-borde-campo" style={{ background: colorFoto }} />Color de la foto
+              </button>
+            ) : null}
+          </div>
+          <p className="m-0 mt-1 text-[13px] text-texto-2">Se ve donde la foto no llega a cubrir el marco. También queda como fondo del banner en la tienda.</p>
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
           <div>
             <p className="m-0 mb-1.5 text-sm font-extrabold">En la compu</p>
-            <div role="img" aria-label="Vista previa en la compu" className="relative w-full overflow-hidden rounded-[20px] border border-borde bg-crema-suave" style={{ aspectRatio: String(ASPECTO_BANNER) }}>
+            <div role="img" aria-label="Vista previa en la compu" className="relative w-full overflow-hidden rounded-[20px] border border-borde " style={{ aspectRatio: String(ASPECTO_BANNER), background: fondo }}>
               {dim && rect ? <FotoEnCaja url={url} rect={rect} ancho={dim.ancho} alto={dim.alto} /> : null}
             </div>
           </div>
           <div className="w-full md:w-[240px]">
             <p className="m-0 mb-1.5 text-sm font-extrabold">En el celular</p>
-            <div role="img" aria-label="Vista previa en el celular" className="relative w-full max-w-[360px] overflow-hidden rounded-[20px] border border-borde bg-crema-suave" style={{ aspectRatio: String(ASPECTO_MOVIL) }}>
+            <div role="img" aria-label="Vista previa en el celular" className="relative w-full max-w-[360px] overflow-hidden rounded-[20px] border border-borde " style={{ aspectRatio: String(ASPECTO_MOVIL), background: fondo }}>
               {dim && rm ? <FotoEnCaja url={url} rect={rm} ancho={dim.ancho} alto={dim.alto} /> : null}
             </div>
           </div>
