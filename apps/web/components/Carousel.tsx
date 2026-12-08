@@ -36,7 +36,12 @@ export function Carousel({ slides }: { slides: Slide[] }) {
     <section
       aria-label="Promociones"
       aria-roledescription="carrusel"
-      className="relative flex h-[320px] items-center overflow-hidden rounded-[20px]"
+      // Solo foto: el banner se achica en la proporción del carrusel (1192:320), así la foto encuadrada en el
+      // panel se ve igual y sin recortes en cualquier ancho. Con texto o sin foto: alto fijo de 320 px.
+      className={
+        "relative flex items-center overflow-hidden rounded-[20px] " +
+        (conFoto && !s.hayTexto ? "aspect-[1192/320] w-full" : "h-[320px]")
+      }
       style={{ background: s.colorFondo }}
     >
       {conFoto ? (

@@ -21,6 +21,19 @@ describe("carrusel de la tienda (S17)", () => {
     expect(h).not.toContain("h-auto");
     expect(h).toContain('<div class="relative">');
   });
+  it("solo foto: se achica en proporción 1192:320 en cualquier ancho (nunca recorta) y sin alto fijo", () => {
+    const h = html({ titulo: "", hayTexto: false });
+    expect(h).toContain("aspect-[1192/320]");
+    expect(h).not.toContain("h-[320px]");
+    expect(h).toContain("object-cover");
+  });
+
+  it("con texto escrito en el panel mantiene los 320 px para que entre el texto", () => {
+    const h = html({ titulo: "Hola", hayTexto: true });
+    expect(h).toContain("h-[320px]");
+    expect(h).not.toContain("aspect-[1192/320]");
+  });
+
   it("el foco del celular se aplica solo en pantallas chicas: foco% 50% abajo de md, 50% 50% desde md", () => {
     const h = html({ focoMovil: 20 });
     expect(h).toContain("--foco:20% 50%");
