@@ -32,7 +32,8 @@ export function Header({ categorias, productos }: { categorias: Categoria[]; pro
       </div>
       {categorias.length > 0 ? (
       <div className="border-b-[3px] border-dorado bg-texto">
-        <nav aria-label="Categorías" className="mx-auto flex max-w-contenido gap-1 overflow-x-auto px-6">
+        {/* Se desliza de costado si hay muchas categorías, sin scroll vertical ni barra visible. */}
+        <nav aria-label="Categorías" className="mx-auto flex max-w-contenido gap-1 overflow-x-auto overflow-y-hidden px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categorias.map((c) => {
             const activa = pathname === `/categoria/${c.id}` || pathname.startsWith(`/categoria/${c.id}/`);
             return (
