@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Slide } from "@/lib/banners";
+import { posicionObjeto } from "@/lib/banner-encuadre";
 import { CubePlaceholder } from "./CubePlaceholder";
 
 export type { Slide };
@@ -35,18 +36,24 @@ export function Carousel({ slides }: { slides: Slide[] }) {
     <section
       aria-label="Promociones"
       aria-roledescription="carrusel"
-      // Con foto, la foto se ve entera en su proporción y define la altura; sin foto, el diseño de color de 320 px.
-      className={"relative overflow-hidden rounded-[20px] " + (conFoto ? "" : "flex h-[320px] items-center")}
+      className="relative flex h-[320px] items-center overflow-hidden rounded-[20px]"
       style={{ background: s.colorFondo }}
     >
       {conFoto ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={s.imagen} src={s.imagen!} alt={s.alt} className="block h-auto w-full" />
+          <img
+            key={s.imagen}
+            src={s.imagen!}
+            alt={s.alt}
+            // El celular muestra una franja de la foto: el foco elige cuál (desde md se centra).
+            className="absolute inset-0 h-full w-full object-cover [object-position:var(--foco)] md:[object-position:50%_50%]"
+            style={{ "--foco": posicionObjeto(s.focoMovil) } as CSSProperties}
+          />
           {s.hayTexto && (
             <>
               <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent max-md:from-black/60 max-md:via-black/45" />
-              <div className="absolute inset-0 flex items-center">{textos}</div>
+              <div className="relative">{textos}</div>
             </>
           )}
         </>

@@ -19,6 +19,8 @@ export type Slide = {
   foto: string | null;
   colorCubo: string;
   alt: string;
+  /** Punto de foco horizontal de la foto en pantallas chicas (0–100). */
+  focoMovil: number;
 };
 
 export function armarSlides(banners: Banner[], categorias: Categoria[], productos: Producto[]): Slide[] {
@@ -42,6 +44,7 @@ export function armarSlides(banners: Banner[], categorias: Categoria[], producto
         foto: p?.fotos[0] ?? null,
         colorCubo: p?.colores[0]?.hex ?? cat?.colorAcento ?? "#D4A72C",
         alt: b.titulo || `Promoción ${i + 1}`,
+        focoMovil: b.focoMovil,
       };
     });
 }

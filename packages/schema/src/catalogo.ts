@@ -66,6 +66,8 @@ export const BannerSchema = z.object({
   colorFondo: hex,
   colorTexto: hex,
   orden: z.number().int(),
+  /** Punto de foco horizontal en pantallas chicas (0 = izquierda, 100 = derecha); un catálogo viejo sin él vale 50. */
+  focoMovil: z.number().int().min(0).max(100).default(50),
 });
 
 export const EntregaSchema = z.object({

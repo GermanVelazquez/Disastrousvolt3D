@@ -37,7 +37,11 @@ describe("multi-categoría en la tienda (S8)", () => {
 
 describe("banners como fotos (S7)", () => {
   const banner = (extra: Partial<Banner>): Banner => ({
-    imagen: null, etiqueta: "", titulo: "Hola", texto: "", boton: "", categoria: null, colorFondo: "#F6EBCB", colorTexto: "#2A2419", orden: 1, ...extra,
+    imagen: null, etiqueta: "", titulo: "Hola", texto: "", boton: "", categoria: null, colorFondo: "#F6EBCB", colorTexto: "#2A2419", orden: 1, focoMovil: 50, ...extra,
+  });
+  it("focoMovil del banner pasa al slide (S17)", () => {
+    const s = armarSlides([banner({ focoMovil: 30 }), banner({ focoMovil: 50 })], cats, prods);
+    expect(s.map((x) => x.focoMovil)).toEqual([30, 50]);
   });
   it("con foto: usa la imagen, alt del título o 'Promoción N'", () => {
     const s = armarSlides([banner({ imagen: "/fotos/banners/a.webp", titulo: "Nuevo" }), banner({ imagen: "/fotos/banners/b.webp", titulo: "" })], cats, prods);

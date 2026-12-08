@@ -15,7 +15,7 @@ interface FilaProducto {
 }
 interface FilaBanner {
   etiqueta: string; titulo: string; texto: string; boton: string; categoria_id: string | null;
-  color_fondo: string; color_texto: string; orden: number; imagen: string | null;
+  color_fondo: string; color_texto: string; orden: number; imagen: string | null; foco_movil: number;
 }
 interface FilaCategoriaProducto { producto_id: string; categoria_id: string }
 interface FilaEntrega {
@@ -63,7 +63,7 @@ export async function leerCatalogo(db: D1Like, now: Date = new Date()): Promise<
     todas<FilaFoto>(db, "SELECT producto_id, clave FROM producto_fotos ORDER BY producto_id, orden, id"),
     todas<FilaBanner>(
       db,
-      `SELECT b.etiqueta, b.titulo, b.texto, b.boton, b.categoria_id, b.color_fondo, b.color_texto, b.orden, b.imagen
+      `SELECT b.etiqueta, b.titulo, b.texto, b.boton, b.categoria_id, b.color_fondo, b.color_texto, b.orden, b.imagen, b.foco_movil
          FROM banners b LEFT JOIN categorias c ON c.id = b.categoria_id
         WHERE b.activo = 1 AND (b.categoria_id IS NULL OR c.activa = 1) ORDER BY b.orden, b.id`,
     ),
@@ -146,7 +146,7 @@ export async function leerCatalogo(db: D1Like, now: Date = new Date()): Promise<
     banners: banners.map((b) => ({
       imagen: b.imagen ? rutaFoto(b.imagen) : null,
       etiqueta: b.etiqueta, titulo: b.titulo, texto: b.texto, boton: b.boton, categoria: b.categoria_id,
-      colorFondo: b.color_fondo, colorTexto: b.color_texto, orden: b.orden,
+      colorFondo: b.color_fondo, colorTexto: b.color_texto, orden: b.orden, focoMovil: b.foco_movil,
     })),
     entregas: entregas.map((e) => ({
       id: e.id, nombre: e.nombre, descripcion: e.descripcion, costoTexto: e.costo_texto,

@@ -160,6 +160,8 @@ export const BannerEntradaSchema = z
     colorTexto: hex,
     orden: z.number().int(),
     activo: z.boolean(),
+    /** Punto de foco horizontal para el celular, de 0 a 100 (50 = centro). */
+    focoMovil: z.number().int().min(0).max(100),
   })
   .refine((b) => b.imagen !== null || b.titulo.length > 0, { message: "subí una foto o escribí un título", path: ["imagen"] })
   .refine((b) => b.boton.length === 0 || b.categoria !== null, { message: "un botón necesita una categoría a la que llevar", path: ["categoria"] });

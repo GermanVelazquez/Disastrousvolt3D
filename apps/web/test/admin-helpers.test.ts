@@ -173,6 +173,14 @@ describe("reemplazarElemento (reemplazar foto)", () => {
 });
 
 describe("banner ↔ formulario (S7)", () => {
+  it("focoMovil: por defecto 50, viaja del formulario al banner y vuelve (S17)", () => {
+    expect(bannerVacio().focoMovil).toBe(50);
+    const r = formABanner({ ...bannerVacio(), imagen: "banners/a.webp", focoMovil: 30 });
+    expect(r.ok && r.banner.focoMovil).toBe(30);
+    const f = bannerAForm({ imagen: "banners/a.webp", etiqueta: "", titulo: "T", texto: "", boton: "", categoria: null, colorFondo: "#112233", colorTexto: "#FFFFFF", orden: 4, activo: true, focoMovil: 70, id: 3, imagenUrl: "/fotos/banners/a.webp" });
+    expect(f.focoMovil).toBe(70);
+    expect(formABanner({ ...f, focoMovil: 101 }).ok).toBe(false);
+  });
   it("la foto del banner se achica a 2000 px de lado mayor", () => {
     expect(LADO_MAYOR_BANNER).toBe(2000);
     expect(tamanoImagen(4000, 1000, LADO_MAYOR_BANNER)).toEqual({ ancho: 2000, alto: 500 });
@@ -184,7 +192,7 @@ describe("banner ↔ formulario (S7)", () => {
   it("ida y vuelta: categoría vacía = null", () => {
     const r = formABanner({ ...form, categoria: "" });
     expect(r.ok && r.banner).toMatchObject({ imagen: "banners/a.webp", categoria: null, activo: true });
-    const f = bannerAForm({ imagen: "banners/a.webp", etiqueta: "", titulo: "T", texto: "", boton: "Ver", categoria: "hogar", colorFondo: "#112233", colorTexto: "#FFFFFF", orden: 4, activo: false, id: 3, imagenUrl: "/fotos/banners/a.webp" });
+    const f = bannerAForm({ imagen: "banners/a.webp", etiqueta: "", titulo: "T", texto: "", boton: "Ver", categoria: "hogar", colorFondo: "#112233", colorTexto: "#FFFFFF", orden: 4, activo: false, focoMovil: 50, id: 3, imagenUrl: "/fotos/banners/a.webp" });
     expect(f).toMatchObject({ categoria: "hogar", orden: "4", activo: false, imagen: "banners/a.webp" });
     expect(formABanner(f)).toMatchObject({ ok: true, banner: { orden: 4, categoria: "hogar", boton: "Ver" } });
   });

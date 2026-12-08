@@ -68,6 +68,13 @@ describe("leerCatalogo", () => {
       ["correo", "andreani", false],
     ]);
     expect(c.banners.map((b) => b.titulo)).toEqual(["B1"]);
+    expect(c.banners.map((b) => b.focoMovil)).toEqual([50]);
+  });
+
+  it("banners: focoMovil sale de foco_movil (S17)", async () => {
+    const d = preparar();
+    d.exec("UPDATE banners SET foco_movil = 17 WHERE titulo = 'B1'");
+    expect((await leerCatalogo(d)).banners[0]!.focoMovil).toBe(17);
   });
 
   it("deja pasar links http(s) de fotos tal cual", async () => {

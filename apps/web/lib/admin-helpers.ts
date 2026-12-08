@@ -239,6 +239,8 @@ export type BannerForm = {
   colorTexto: string;
   orden: string;
   activo: boolean;
+  /** Punto de foco para el celular (0–100). */
+  focoMovil: number;
 };
 
 export const bannerVacio = (): BannerForm => ({
@@ -253,6 +255,7 @@ export const bannerVacio = (): BannerForm => ({
   colorTexto: "#2A2419",
   orden: "0",
   activo: true,
+  focoMovil: 50,
 });
 
 export const bannerAForm = (b: BannerAdmin): BannerForm => ({
@@ -267,6 +270,7 @@ export const bannerAForm = (b: BannerAdmin): BannerForm => ({
   colorTexto: b.colorTexto,
   orden: String(b.orden),
   activo: b.activo,
+  focoMovil: b.focoMovil,
 });
 
 const ETIQUETA_CAMPO_BANNER: Record<string, string> = {
@@ -279,6 +283,7 @@ const ETIQUETA_CAMPO_BANNER: Record<string, string> = {
   colorFondo: "Color de fondo",
   colorTexto: "Color del texto",
   orden: "Orden",
+  focoMovil: "Foco del celular",
 };
 
 export type ResultadoBanner = { ok: true; banner: BannerEntrada } | { ok: false; errores: string[] };
@@ -297,6 +302,7 @@ export function formABanner(f: BannerForm): ResultadoBanner {
     colorTexto: f.colorTexto,
     orden,
     activo: f.activo,
+    focoMovil: f.focoMovil,
   });
   if (r.success) return { ok: true, banner: r.data };
   const msgs = r.error.issues.map((i) => {

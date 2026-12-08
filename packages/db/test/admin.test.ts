@@ -236,7 +236,7 @@ describe("entregas", () => {
 });
 
 describe("banners", () => {
-  const b: BannerEntrada = { imagen: null, etiqueta: "", titulo: "Nuevo", texto: "", boton: "Ver", categoria: "hogar", colorFondo: "#000000", colorTexto: "#FFFFFF", orden: 3, activo: true };
+  const b: BannerEntrada = { imagen: null, etiqueta: "", titulo: "Nuevo", texto: "", boton: "Ver", categoria: "hogar", colorFondo: "#000000", colorTexto: "#FFFFFF", orden: 3, activo: true, focoMovil: 50 };
   it("crea, lista (incluye inactivos), actualiza y borra", async () => {
     preparar();
     expect(await listarBanners(db)).toHaveLength(2);
@@ -262,6 +262,21 @@ describe("banners", () => {
     const otra = await guardarBanner(db, nuevo.id, { ...foto, imagen: "banners/bbb.png", categoria: "hogar" });
     expect(otra).toMatchObject({ imagen: "banners/bbb.png", imagenUrl: "/fotos/banners/bbb.png", categoria: "hogar" });
     expect(await guardarBanner(db, nuevo.id, { ...foto, imagen: null, titulo: "Solo texto" })).toMatchObject({ imagen: null, imagenUrl: null });
+  });
+  it("focoMovil: se crea, se lee, se actualiza y por defecto es 50 (S17)", async () => {
+    preparar();
+    const nuevo = await crearBanner(db, { ...b, focoMovil: 20 });
+    expect(nuevo.focoMovil).toBe(20);
+    expect((await obtenerBanner(db, nuevo.id)).focoMovil).toBe(20);
+    expect((await guardarBanner(db, nuevo.id, { ...b, focoMovil: 85 })).focoMovil).toBe(85);
+    const lista = await listarBanners(db);
+    expect(lista.find((x) => x.id === nuevo.id)!.focoMovil).toBe(85);
+    expect(lista.filter((x) => x.id !== nuevo.id).map((x) => x.focoMovil)).toEqual([50, 50]);
+  });
+  it("la base rechaza un foco_movil fuera de 0-100", () => {
+    preparar();
+    expect(() => db.exec("UPDATE banners SET foco_movil = 101 WHERE id = 1")).toThrow();
+    expect(() => db.exec("UPDATE banners SET foco_movil = -1 WHERE id = 1")).toThrow();
   });
   it("obtenerBanner devuelve uno o no-existe", async () => {
     preparar();

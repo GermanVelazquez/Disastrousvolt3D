@@ -1,6 +1,7 @@
 import type { CuentaCambio, FotoSubida } from "@dv/schema";
 import { rutaLogin } from "./admin-login";
 import { errorDesdeApi, LADO_MAYOR_FOTO, tamanoImagen, type ErrorPanel } from "./admin-helpers";
+import { tamanoExportacion, type Rect } from "./banner-encuadre";
 
 /** Error de la API del panel ya traducido para mostrar. */
 export class ApiFallo extends Error {
@@ -71,6 +72,26 @@ export async function prepararFoto(archivo: File, ladoMayor = LADO_MAYOR_FOTO): 
   const webp = await aBlob(canvas, "image/webp", 0.85);
   if (webp && webp.type === "image/webp") return webp;
   const jpeg = await aBlob(canvas, "image/jpeg", 0.88);
+  if (!jpeg) throw new Error("no se pudo convertir la imagen");
+  return jpeg;
+}
+
+/**
+ * Recorta `rect` (píxeles de la foto original) de una imagen ya cargada y lo exporta a WebP (si el navegador no sabe, JPEG)
+ * de hasta 2400 px de ancho con la proporción del carrusel; no agranda el recorte.
+ */
+export async function recortarFoto(origen: CanvasImageSource, rect: Rect): Promise<Blob> {
+  const { ancho, alto } = tamanoExportacion(rect.w);
+  const canvas = document.createElement("canvas");
+  canvas.width = ancho;
+  canvas.height = alto;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("sin canvas");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(origen, rect.x, rect.y, rect.w, rect.h, 0, 0, ancho, alto);
+  const webp = await aBlob(canvas, "image/webp", 0.88);
+  if (webp && webp.type === "image/webp") return webp;
+  const jpeg = await aBlob(canvas, "image/jpeg", 0.9);
   if (!jpeg) throw new Error("no se pudo convertir la imagen");
   return jpeg;
 }

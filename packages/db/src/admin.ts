@@ -283,13 +283,13 @@ export async function borrarEntrega(db: D1Like, id: string): Promise<void> {
 
 interface FilaBannerAdmin {
   id: number; etiqueta: string; titulo: string; texto: string; boton: string; categoria_id: string | null;
-  color_fondo: string; color_texto: string; orden: number; activo: number; imagen: string | null;
+  color_fondo: string; color_texto: string; orden: number; activo: number; imagen: string | null; foco_movil: number;
 }
-const SQL_BANNERS = "SELECT id, etiqueta, titulo, texto, boton, categoria_id, color_fondo, color_texto, orden, activo, imagen FROM banners";
+const SQL_BANNERS = "SELECT id, etiqueta, titulo, texto, boton, categoria_id, color_fondo, color_texto, orden, activo, imagen, foco_movil FROM banners";
 const aBanner = (f: FilaBannerAdmin): BannerAdmin => ({
   id: f.id, imagen: f.imagen, imagenUrl: f.imagen ? rutaFoto(f.imagen) : null, etiqueta: f.etiqueta, titulo: f.titulo,
   texto: f.texto, boton: f.boton, categoria: f.categoria_id, colorFondo: f.color_fondo, colorTexto: f.color_texto,
-  orden: f.orden, activo: b(f.activo),
+  orden: f.orden, activo: b(f.activo), focoMovil: f.foco_movil,
 });
 
 export async function listarBanners(db: D1Like): Promise<BannerAdmin[]> {
@@ -316,8 +316,8 @@ async function revisarBanner(db: D1Like, x: BannerEntrada) {
 export async function crearBanner(db: D1Like, x: BannerEntrada): Promise<BannerAdmin> {
   await revisarBanner(db, x);
   const r = await db
-    .prepare("INSERT INTO banners (etiqueta, titulo, texto, boton, categoria_id, color_fondo, color_texto, orden, activo, imagen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(x.etiqueta, x.titulo, x.texto, x.boton, x.categoria, x.colorFondo, x.colorTexto, x.orden, n(x.activo), x.imagen)
+    .prepare("INSERT INTO banners (etiqueta, titulo, texto, boton, categoria_id, color_fondo, color_texto, orden, activo, imagen, foco_movil) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(x.etiqueta, x.titulo, x.texto, x.boton, x.categoria, x.colorFondo, x.colorTexto, x.orden, n(x.activo), x.imagen, x.focoMovil)
     .run();
   return obtenerBanner(db, r.meta!.last_row_id!);
 }
@@ -326,8 +326,8 @@ export async function guardarBanner(db: D1Like, id: number, x: BannerEntrada): P
   await obtenerBanner(db, id);
   await revisarBanner(db, x);
   await db
-    .prepare("UPDATE banners SET etiqueta = ?, titulo = ?, texto = ?, boton = ?, categoria_id = ?, color_fondo = ?, color_texto = ?, orden = ?, activo = ?, imagen = ? WHERE id = ?")
-    .bind(x.etiqueta, x.titulo, x.texto, x.boton, x.categoria, x.colorFondo, x.colorTexto, x.orden, n(x.activo), x.imagen, id)
+    .prepare("UPDATE banners SET etiqueta = ?, titulo = ?, texto = ?, boton = ?, categoria_id = ?, color_fondo = ?, color_texto = ?, orden = ?, activo = ?, imagen = ?, foco_movil = ? WHERE id = ?")
+    .bind(x.etiqueta, x.titulo, x.texto, x.boton, x.categoria, x.colorFondo, x.colorTexto, x.orden, n(x.activo), x.imagen, x.focoMovil, id)
     .run();
   return obtenerBanner(db, id);
 }

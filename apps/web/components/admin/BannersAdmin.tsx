@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
-import { ImagePlus, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Crop, ImagePlus, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import type { BannerAdmin, CategoriaAdmin } from "@dv/schema";
-import { api, comoPanel, prepararFoto, subirFotoBanner } from "@/lib/admin-api";
-import { bannerAForm, bannerVacio, formABanner, LADO_MAYOR_BANNER, type BannerForm, type ErrorPanel } from "@/lib/admin-helpers";
+import { api, comoPanel, subirFotoBanner } from "@/lib/admin-api";
+import { bannerAForm, bannerVacio, formABanner, type BannerForm, type ErrorPanel } from "@/lib/admin-helpers";
+import { ASPECTO_MOVIL, posicionObjeto } from "@/lib/banner-encuadre";
+import { EncuadreBanner } from "./EncuadreBanner";
 import { botonPeligro, botonPrimario, botonSecundario, Campo, CajaError, campoCls, Cargando, Interruptor, tarjeta, Titulo, useCarga, Vacio } from "./ui";
 
 /** Proporción del carrusel de la tienda (320 px de alto sobre el ancho del contenido). */
@@ -20,8 +22,10 @@ export function BannersAdmin() {
   const [ok, setOk] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
-  const [subiendo, setSubiendo] = useState(false);
+  const [abriendo, setAbriendo] = useState(false);
   const [errorFoto, setErrorFoto] = useState("");
+  // Foto que se está encuadrando (solo en memoria, no se guarda hasta confirmar el encuadre).
+  const [encuadrando, setEncuadrando] = useState<File | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   if (cats.cargando) return <Cargando />;
@@ -47,20 +51,34 @@ export function BannersAdmin() {
   };
   const set = <K extends keyof BannerForm>(k: K, v: BannerForm[K]) => setForm((x) => ({ ...x, [k]: v }));
 
-  const subir = async (archivo: File) => {
+  // Elegir o reemplazar la foto abre el editor de encuadre; recién al confirmarlo se sube.
+  const elegir = (archivo: File) => {
     setErrorFoto("");
     if (!archivo.type.startsWith("image/")) return setErrorFoto(`${archivo.name}: no es una imagen.`);
-    setSubiendo(true);
+    setEncuadrando(archivo);
+  };
+
+  // "Encuadrar foto" de un banner que ya tiene foto: se baja la actual y se vuelve a encuadrar.
+  const reencuadrar = async () => {
+    if (!form.imagenUrl) return;
+    setErrorFoto("");
+    setAbriendo(true);
     try {
-      const blob = await prepararFoto(archivo, LADO_MAYOR_BANNER);
-      const subida = await subirFotoBanner(blob);
-      setForm((x) => ({ ...x, imagen: subida.clave, imagenUrl: subida.url }));
-    } catch (e) {
-      const p = comoPanel(e);
-      setErrorFoto(`${archivo.name}: ${p.mensaje}${p.detalles.length ? " (" + p.detalles.join("; ") + ")" : ""}`);
+      const r = await fetch(form.imagenUrl);
+      if (!r.ok) throw new Error(String(r.status));
+      const blob = await r.blob();
+      setEncuadrando(new File([blob], "banner", { type: blob.type || "image/webp" }));
+    } catch {
+      setErrorFoto("No pudimos abrir la foto actual. Revisá tu conexión o subí otra.");
     } finally {
-      setSubiendo(false);
+      setAbriendo(false);
     }
+  };
+
+  const usarEncuadre = async (foto: Blob, focoMovil: number) => {
+    const subida = await subirFotoBanner(foto);
+    setForm((x) => ({ ...x, imagen: subida.clave, imagenUrl: subida.url, focoMovil }));
+    setEncuadrando(null);
   };
 
   const guardar = async () => {
@@ -153,13 +171,25 @@ export function BannersAdmin() {
               <div>
                 <p className="m-0 mb-1.5 text-sm font-extrabold">Así se ve en el inicio</p>
                 <Vista form={form} nombreCat={nombreCat} />
+                {form.imagenUrl ? (
+                  <div className="mt-3">
+                    <p className="m-0 mb-1.5 text-sm font-extrabold">Así se ve en el celular</p>
+                    <Vista form={form} nombreCat={nombreCat} movil />
+                    <Campo etiqueta="Qué parte se ve en el celular" ayuda="0 = izquierda, 50 = centro, 100 = derecha.">
+                      <input type="range" min={0} max={100} step={1} value={form.focoMovil} onChange={(e) => set("focoMovil", Number(e.target.value))} aria-valuetext={form.focoMovil === 50 ? "centro" : `${form.focoMovil} de 100`} className="h-11 w-full cursor-pointer accent-dorado" />
+                    </Campo>
+                  </div>
+                ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className={botonSecundario}>
+                  <button type="button" onClick={() => input.current?.click()} className={botonSecundario}>
                     {form.imagen ? <RefreshCw size={18} aria-hidden="true" /> : <ImagePlus size={18} aria-hidden="true" />}
-                    {subiendo ? "Subiendo…" : form.imagen ? "Reemplazar foto" : "Subir foto"}
+                    {form.imagen ? "Reemplazar foto" : "Subir foto"}
                   </button>
+                  {form.imagenUrl ? (
+                    <button type="button" onClick={() => void reencuadrar()} disabled={abriendo} className={botonSecundario}><Crop size={18} aria-hidden="true" />{abriendo ? "Abriendo…" : "Encuadrar foto"}</button>
+                  ) : null}
                   {form.imagen ? (
-                    <button type="button" onClick={() => setForm((x) => ({ ...x, imagen: null, imagenUrl: null }))} disabled={subiendo} className={botonPeligro}><X size={18} aria-hidden="true" />Quitar foto</button>
+                    <button type="button" onClick={() => setForm((x) => ({ ...x, imagen: null, imagenUrl: null }))} className={botonPeligro}><X size={18} aria-hidden="true" />Quitar foto</button>
                   ) : null}
                   <input
                     ref={input}
@@ -167,10 +197,10 @@ export function BannersAdmin() {
                     accept="image/*"
                     aria-label="Elegir la foto del banner"
                     className="sr-only"
-                    onChange={(e) => { const a = e.target.files?.[0]; if (a) void subir(a); e.target.value = ""; }}
+                    onChange={(e) => { const a = e.target.files?.[0]; if (a) elegir(a); e.target.value = ""; }}
                   />
                 </div>
-                <p className="m-0 mt-1.5 text-[13px] text-texto-2">Mejor una foto horizontal. La achicamos sola (hasta {LADO_MAYOR_BANNER} px) antes de subirla. Se recorta al centro.</p>
+                <p className="m-0 mt-1.5 text-[13px] text-texto-2">Mejor una foto horizontal. Después de elegirla la movés, la acercás y la recortás para que encaje en el carrusel.</p>
                 {errorFoto ? <div className="mt-2"><CajaError errores={[errorFoto]} /></div> : null}
               </div>
 
@@ -206,7 +236,7 @@ export function BannersAdmin() {
               <CajaError error={error} errores={errores} />
               {ok ? <p role="status" className="m-0 rounded-[10px] bg-exito-fondo p-3 text-sm text-exito-texto">{ok}</p> : null}
               <div className="flex flex-wrap items-center gap-2">
-                <button type="submit" disabled={guardando || subiendo} className={botonPrimario}>{guardando ? "Guardando…" : "Guardar"}</button>
+                <button type="submit" disabled={guardando} className={botonPrimario}>{guardando ? "Guardando…" : "Guardar"}</button>
                 <button type="button" onClick={() => { limpiar(); setSel(null); }} className={botonSecundario}>Cerrar</button>
                 {!creando ? (
                   confirmar ? (
@@ -224,6 +254,7 @@ export function BannersAdmin() {
           )}
         </section>
       </div>
+      {encuadrando ? <EncuadreBanner archivo={encuadrando} focoInicial={form.focoMovil} onUsar={usarEncuadre} onCancelar={() => setEncuadrando(null)} /> : null}
     </div>
   );
 }
@@ -239,22 +270,26 @@ function ColorCampo({ etiqueta, valor, onCambio }: { etiqueta: string; valor: st
   );
 }
 
-/** Vista previa con la proporción del carrusel de la tienda. */
-function Vista({ form, nombreCat }: { form: BannerForm; nombreCat: (id: string | null) => string }) {
+/** Vista previa con la proporción del carrusel de la tienda; `movil`: la franja de ≈360×320 que se ve en el celular. */
+function Vista({ form, nombreCat, movil = false }: { form: BannerForm; nombreCat: (id: string | null) => string; movil?: boolean }) {
   const hayTexto = Boolean(form.etiqueta || form.titulo || form.texto || form.boton);
   const conFoto = form.imagenUrl !== null;
   const color = conFoto ? "#FFFFFF" : form.colorTexto;
   return (
-    // Con foto: la foto entera en su proporción (igual que en la tienda). Sin foto: el alto fijo del carrusel.
-    <div className="relative w-full overflow-hidden rounded-[20px] border border-borde" style={{ aspectRatio: conFoto ? undefined : ASPECTO, background: form.colorFondo }} role="img" aria-label="Vista previa del banner">
+    <div
+      className={"relative w-full overflow-hidden rounded-[20px] border border-borde" + (movil ? " max-w-[360px]" : "")}
+      style={{ aspectRatio: movil ? String(ASPECTO_MOVIL) : ASPECTO, background: form.colorFondo }}
+      role="img"
+      aria-label={movil ? "Vista previa del banner en el celular" : "Vista previa del banner"}
+    >
       {conFoto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={form.imagenUrl!} alt="" className="block h-auto w-full" />
+        <img src={form.imagenUrl!} alt="" className="absolute inset-0 h-full w-full object-cover" style={movil ? { objectPosition: posicionObjeto(form.focoMovil) } : undefined} />
       ) : null}
       {conFoto && hayTexto ? <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" /> : null}
       {!conFoto && !hayTexto ? <p className="absolute inset-0 m-0 flex items-center justify-center text-sm text-texto-2">Subí una foto o escribí un título</p> : null}
       {hayTexto ? (
-        <div className={(conFoto ? "absolute inset-y-0 left-0" : "relative h-full") + " flex w-[60%] flex-col items-start justify-center gap-1 px-[5%]"}>
+        <div className="relative flex h-full w-[60%] flex-col items-start justify-center gap-1 px-[5%]">
           {form.etiqueta ? <span className="rounded-pill bg-white px-2 py-0.5 text-[10px] font-bold text-texto">{form.etiqueta}</span> : null}
           {form.titulo ? <span className="font-titulo text-[clamp(14px,3.2vw,28px)] font-extrabold leading-[1.1]" style={{ color }}>{form.titulo}</span> : null}
           {form.texto ? <span className="text-[clamp(10px,1.6vw,14px)]" style={{ color }}>{form.texto}</span> : null}

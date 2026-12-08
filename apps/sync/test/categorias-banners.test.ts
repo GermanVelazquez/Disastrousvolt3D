@@ -104,6 +104,28 @@ describe("Banners: imagen opcional y categoría opcional", () => {
     expect(r.fuentesBanners).toEqual([null, null, null, "https://x.test/promo.jpg", null]);
   });
 
+  it("foco_movil: columna opcional, por defecto 50, entero de 0 a 100 (S17)", () => {
+    const s = sheets();
+    expect(build(s).catalog!.banners.map((b) => b.focoMovil)).toEqual([50, 50, 50]);
+    s.Banners.push(banner({ titulo: "A", orden: "10", foco_movil: "20" }), banner({ titulo: "B", orden: "11", foco_movil: "" }), banner({ titulo: "C", orden: "12", foco_movil: "0" }), banner({ titulo: "D", orden: "13", foco_movil: "100" }));
+    const r = build(s);
+    expect(r.errores).toEqual([]);
+    expect(r.catalog!.banners.slice(-4).map((b) => [b.titulo, b.focoMovil])).toEqual([["A", 20], ["B", 50], ["C", 0], ["D", 100]]);
+  });
+
+  it("foco_movil inválido: error con la fila y la columna", () => {
+    const s = sheets();
+    s.Banners.push(banner({ foco_movil: "101" }), banner({ foco_movil: "abc" }), banner({ foco_movil: "-5" }), banner({ foco_movil: "12.5" }));
+    const r = build(s);
+    expect(r.catalog).toBeNull();
+    expect(r.errores).toEqual([
+      'Banners fila 5, foco_movil: tiene que ser un número entero de 0 a 100 (vino "101")',
+      'Banners fila 6, foco_movil: tiene que ser un número entero de 0 a 100 (vino "abc")',
+      'Banners fila 7, foco_movil: tiene que ser un número entero de 0 a 100 (vino "-5")',
+      'Banners fila 8, foco_movil: tiene que ser un número entero de 0 a 100 (vino "12.5")',
+    ]);
+  });
+
   it("las fuentes de imagen siguen el orden final de los banners", () => {
     const s = sheets();
     s.Banners.push(banner({ titulo: "Primero", orden: "0", imagen: "http://x.test/a.png" }));

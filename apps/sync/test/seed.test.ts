@@ -17,7 +17,7 @@ describe("seed desde sheet/", () => {
 
     const db = crearDbEnMemoria();
     try {
-      for (const m of ["0001_inicial.sql", "0002_categorias_y_banners.sql"]) db.exec(readFileSync(resolve(RAIZ, "migrations", m), "utf8"));
+      for (const m of ["0001_inicial.sql", "0002_categorias_y_banners.sql", "0005_banner_foco.sql"]) db.exec(readFileSync(resolve(RAIZ, "migrations", m), "utf8"));
       const sql = generarSeed(catalog!, sheets.Colores.map((r) => ({ id: r.id, nombre: r.nombre, hex: r.hex })));
       db.exec(sql);
       db.exec(sql); // idempotente
@@ -41,17 +41,17 @@ describe("seed desde sheet/", () => {
     const conFoto = {
       ...catalog!,
       banners: [
-        { ...catalog!.banners[0]!, imagen: "/fotos/banners/aaa.webp" as const, categoria: null, boton: "" },
+        { ...catalog!.banners[0]!, imagen: "/fotos/banners/aaa.webp" as const, categoria: null, boton: "", focoMovil: 30 },
         ...catalog!.banners.slice(1),
       ],
     };
     const db = crearDbEnMemoria();
     try {
-      for (const m of ["0001_inicial.sql", "0002_categorias_y_banners.sql"]) db.exec(readFileSync(resolve(RAIZ, "migrations", m), "utf8"));
+      for (const m of ["0001_inicial.sql", "0002_categorias_y_banners.sql", "0005_banner_foco.sql"]) db.exec(readFileSync(resolve(RAIZ, "migrations", m), "utf8"));
       db.exec(generarSeed(conFoto));
       const fila = await db.prepare("SELECT imagen, categoria_id FROM banners ORDER BY orden, id LIMIT 1").first();
       expect(fila).toEqual({ imagen: "banners/aaa.webp", categoria_id: null });
-      expect((await leerCatalogo(db)).banners[0]).toMatchObject({ imagen: "/fotos/banners/aaa.webp", categoria: null });
+      expect((await leerCatalogo(db)).banners[0]).toMatchObject({ imagen: "/fotos/banners/aaa.webp", categoria: null, focoMovil: 30 });
     } finally {
       db.close();
     }

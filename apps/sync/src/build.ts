@@ -161,6 +161,13 @@ export function buildCatalog(sheets: Sheets, now: Date): BuildResult {
     }
     if (!imagen && !titulo) errores.push(`${at("Banners", i, "imagen")}: subí una foto (link en imagen) o escribí un título`);
     if (boton && !categoria) errores.push(`${at("Banners", i, "boton")}: un botón necesita una categoría a la que llevar`);
+    // foco_movil opcional: vacía o ausente = 50 (centro).
+    const focoTexto = (r.foco_movil ?? "").trim();
+    let focoMovil = 50;
+    if (focoTexto !== "") {
+      if (/^\d+$/.test(focoTexto) && Number(focoTexto) <= 100) focoMovil = Number(focoTexto);
+      else errores.push(`${at("Banners", i, "foco_movil")}: tiene que ser un número entero de 0 a 100 (vino "${focoTexto}")`);
+    }
     if (categoria && !catActivas.has(categoria)) return [];
     return [
       {
@@ -175,6 +182,7 @@ export function buildCatalog(sheets: Sheets, now: Date): BuildResult {
           colorFondo: r.color_fondo,
           colorTexto: r.color_texto,
           orden,
+          focoMovil,
         },
       },
     ];

@@ -1,4 +1,4 @@
-etiqueta,titulo,texto,boton,categoria,color_fondo,color_texto,orden,activo,imagen
-Nuevo,Diseños que salen de la impresora a tu casa,"Juguetes, lámparas, organizadores y regalos impresos en 3D a pedido, en el color que elijas.",Ver luminaria,luminaria,#2A2419,#FFFFFF,1,SI,
-Navidad,Armá tu árbol con piezas únicas,"Esferas caladas, estrellas y pesebres. Pedilos con anticipación.",Ver Navidad,navidad,#F7E1DC,#2A2419,2,SI,
-Jardín,Macetas que se riegan solas,"Diseños resistentes al sol en PETG, ideales para interior y balcón.",Ver jardinería,jardineria,#E3EFDF,#2A2419,3,SI,
+etiqueta,titulo,texto,boton,categoria,color_fondo,color_texto,orden,activo,imagen,foco_movil
+Nuevo,Diseños que salen de la impresora a tu casa,"Juguetes, lámparas, organizadores y regalos impresos en 3D a pedido, en el color que elijas.",Ver luminaria,luminaria,#2A2419,#FFFFFF,1,SI,,50
+Navidad,Armá tu árbol con piezas únicas,"Esferas caladas, estrellas y pesebres. Pedilos con anticipación.",Ver Navidad,navidad,#F7E1DC,#2A2419,2,SI,,50
+Jardín,Macetas que se riegan solas,"Diseños resistentes al sol en PETG, ideales para interior y balcón.",Ver jardinería,jardineria,#E3EFDF,#2A2419,3,SI,,50

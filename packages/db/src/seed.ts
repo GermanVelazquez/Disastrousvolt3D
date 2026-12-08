@@ -78,10 +78,10 @@ export function generarSeed(c: Catalog, todosLosColores: Color[] = []): string {
     ),
     ...insertar(
       "banners",
-      ["etiqueta", "titulo", "texto", "boton", "categoria_id", "color_fondo", "color_texto", "orden", "activo", "imagen"],
+      ["etiqueta", "titulo", "texto", "boton", "categoria_id", "color_fondo", "color_texto", "orden", "activo", "imagen", "foco_movil"],
       c.banners.map((b) => [
         b.etiqueta, b.titulo, b.texto, b.boton, b.categoria, b.colorFondo, b.colorTexto, b.orden, true,
-        b.imagen ? b.imagen.replace(/^\/fotos\//, "") : null,
+        b.imagen ? b.imagen.replace(/^\/fotos\//, "") : null, b.focoMovil,
       ]),
     ),
     ...insertar(

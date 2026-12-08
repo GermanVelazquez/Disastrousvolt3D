@@ -221,7 +221,7 @@ describe("categorías, colores, entregas", () => {
 });
 
 describe("banners y config", () => {
-  const b = { imagen: null as string | null, etiqueta: "", titulo: "Nuevo", texto: "", boton: "Ver", categoria: "hogar" as string | null, colorFondo: "#000000", colorTexto: "#FFFFFF", orden: 3, activo: true };
+  const b = { imagen: null as string | null, etiqueta: "", titulo: "Nuevo", texto: "", boton: "Ver", categoria: "hogar" as string | null, colorFondo: "#000000", colorTexto: "#FFFFFF", orden: 3, activo: true, focoMovil: 50 };
   const KEY1 = "banners/11111111-1111-1111-1111-111111111111.webp";
   const KEY2 = "banners/22222222-2222-2222-2222-222222222222.png";
   it("banners con foto: crea, devuelve imagenUrl, sin categoría ni título; el catálogo la publica", async () => {
@@ -271,6 +271,21 @@ describe("banners y config", () => {
     expect((await llamar("DELETE", `banners/${c}`)).status).toBe(204);
     expect((await llamar("GET", "banners")).json).toHaveLength(2);
     expect((await llamar("DELETE", `banners/${c}`)).status).toBe(404);
+  });
+  it("banners: focoMovil se guarda y se publica; valida entero de 0 a 100 (400, no guarda) (S17)", async () => {
+    const c = await llamar("POST", "banners", { ...b, focoMovil: 25 });
+    expect(c).toMatchObject({ status: 200, json: { focoMovil: 25 } });
+    expect((await llamar("PUT", `banners/${c.json.id}`, { ...b, focoMovil: 0 })).json.focoMovil).toBe(0);
+    expect((await llamar("PUT", `banners/${c.json.id}`, { ...b, focoMovil: 100 })).json.focoMovil).toBe(100);
+    for (const malo of [101, -1, 50.5, "50", null]) {
+      expect((await llamar("POST", "banners", { ...b, focoMovil: malo })).status).toBe(400);
+      expect((await llamar("PUT", `banners/${c.json.id}`, { ...b, focoMovil: malo })).status).toBe(400);
+    }
+    const { focoMovil: _f, ...sin } = b;
+    expect((await llamar("POST", "banners", sin)).status).toBe(400);
+    expect((await llamar("GET", "banners")).json.find((x: { id: number }) => x.id === c.json.id).focoMovil).toBe(100);
+    expect((await llamar("GET", "banners")).json).toHaveLength(3);
+    expect((await leerCatalogo(db)).banners.map((x) => x.focoMovil)).toContain(100);
   });
   it("banners: lista, POST, PUT, DELETE", async () => {
     expect((await llamar("GET", "banners")).json).toHaveLength(2);
@@ -348,7 +363,7 @@ describe("fotos", () => {
   });
   it("la foto de banner subida se asocia al guardar el banner", async () => {
     const f = (await subir("image/webp", WEBP, "?banner=1")).json;
-    const r = await llamar("POST", "banners", { imagen: f.clave, etiqueta: "", titulo: "", texto: "", boton: "", categoria: null, colorFondo: "#000000", colorTexto: "#FFFFFF", orden: 1, activo: true });
+    const r = await llamar("POST", "banners", { imagen: f.clave, etiqueta: "", titulo: "", texto: "", boton: "", categoria: null, colorFondo: "#000000", colorTexto: "#FFFFFF", orden: 1, activo: true, focoMovil: 50 });
     expect(r).toMatchObject({ status: 200, json: { imagenUrl: f.url } });
   });
   it("?banner= aplica las mismas validaciones (tipo, bytes, vacío, tamaño)", async () => {
