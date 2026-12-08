@@ -23,12 +23,16 @@ describe("catálogo vacío (base de producción con solo migraciones)", () => {
         instagramUrl: null,
         textoEnvios: "",
         beneficios: [
-          { titulo: "", texto: "" },
-          { titulo: "", texto: "" },
-          { titulo: "", texto: "" },
+          { titulo: "", texto: "", boton: "Ver productos" },
+          { titulo: "", texto: "", boton: "Consultá 24 h" },
+          { titulo: "", texto: "", boton: "Seguir mis envíos" },
         ],
         pedidosUrl: null,
         cpOrigen: null,
+        productoEnvioTitulo: "Envíos a todo el país",
+        productoEnvioTexto: "Con reparto propio en nuestras zonas. Correo a todo el país según tu código postal.",
+        productoRetiroTitulo: "Listo para retirar en 2 días hábiles",
+        productoRetiroTexto: "Retiro gratis en el taller",
       },
       categorias: [],
       productos: [],
@@ -60,9 +64,9 @@ describe("catálogo vacío (base de producción con solo migraciones)", () => {
     expect(config.whatsappNumero).toBe("5491122334455");
     expect(config.nombreTienda).toBe("disastrousvolt.3D");
     expect(config.beneficios).toEqual([
-      { titulo: "", texto: "" },
-      { titulo: "Hola", texto: "" },
-      { titulo: "", texto: "" },
+      { titulo: "", texto: "", boton: "Ver productos" },
+      { titulo: "Hola", texto: "", boton: "Consultá 24 h" },
+      { titulo: "", texto: "", boton: "Seguir mis envíos" },
     ]);
     expect(config.horarioAtencion).toBe("");
     expect(config.instagramUrl).toBeNull();

@@ -8,7 +8,8 @@ type Ctx = {
   lineas: LineaCarrito[];
   cantidad: number;
   listo: boolean;
-  gratisPais: boolean;
+  /** Hay una entrega activa que pide dirección: las tarjetas muestran "Envíos a todo el país". */
+  enviosPais: boolean;
   agregar: (linea: LineaCarrito) => void;
   cambiarCantidad: (indice: number, cantidad: number) => void;
   quitar: (indice: number) => void;
@@ -17,7 +18,7 @@ type Ctx = {
 
 const CartCtx = createContext<Ctx | null>(null);
 
-export function CartProvider({ gratisPais, children }: { gratisPais: boolean; children: ReactNode }) {
+export function CartProvider({ enviosPais, children }: { enviosPais: boolean; children: ReactNode }) {
   const [lineas, dispatch] = useReducer(carritoReducer, []);
   const [listo, setListo] = useState(false);
 
@@ -45,13 +46,13 @@ export function CartProvider({ gratisPais, children }: { gratisPais: boolean; ch
       lineas,
       cantidad: contar(lineas),
       listo,
-      gratisPais,
+      enviosPais,
       agregar: (linea) => dispatch({ tipo: "agregar", linea }),
       cambiarCantidad: (indice, cantidad) => dispatch({ tipo: "cantidad", indice, cantidad }),
       quitar: (indice) => dispatch({ tipo: "quitar", indice }),
       vaciar: () => dispatch({ tipo: "vaciar" }),
     }),
-    [lineas, listo, gratisPais],
+    [lineas, listo, enviosPais],
   );
   return <CartCtx.Provider value={valor}>{children}</CartCtx.Provider>;
 }

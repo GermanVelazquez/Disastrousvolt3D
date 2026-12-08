@@ -16,8 +16,5 @@ export function getCatalog(): Catalog {
 export const categoriasOrdenadas = (c: Catalog): Categoria[] => [...c.categorias].sort((a, b) => a.orden - b.orden);
 export const productosOrdenados = (c: Catalog): Producto[] => [...c.productos].sort((a, b) => a.orden - b.orden);
 
-/** "Llega GRATIS" solo si alguna entrega es gratis para todo el país (gratis y con envío a domicilio). */
-export const hayEnvioGratisPais = (c: Catalog): boolean => c.entregas.some((e) => e.gratis && e.pideDireccion);
-
 /** Cantidad de productos por categoría (cada producto cuenta en todas las suyas). */
 export const conteoPorCategoria = (c: Catalog): Record<string, number> => contar(c.productos);

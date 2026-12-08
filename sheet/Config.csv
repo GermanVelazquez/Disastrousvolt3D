@@ -12,3 +12,10 @@ beneficio_3_titulo,Envíos a todo el país
 beneficio_3_texto,"Retiro, reparto propio o correo."
 pedidos_url,
 cp_origen,
+beneficio_1_boton,Ver productos
+beneficio_2_boton,Consultá 24 h
+beneficio_3_boton,Seguir mis envíos
+producto_envio_titulo,Envíos a todo el país
+producto_envio_texto,"Con reparto propio en nuestras zonas. Correo a todo el país según tu código postal."
+producto_retiro_titulo,Listo para retirar en 2 días hábiles
+producto_retiro_texto,Retiro gratis en el taller

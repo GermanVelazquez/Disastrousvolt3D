@@ -39,9 +39,9 @@ describe("hayWhatsApp", () => {
 
 describe("beneficiosVisibles", () => {
   it("oculta los de título vacío y conserva el índice original", () => {
-    expect(beneficiosVisibles([{ titulo: "A", texto: "a" }, { titulo: "", texto: "x" }, { titulo: "C", texto: "c" }])).toEqual([
-      { titulo: "A", texto: "a", indice: 0 },
-      { titulo: "C", texto: "c", indice: 2 },
+    expect(beneficiosVisibles([{ titulo: "A", texto: "a", boton: "" }, { titulo: "", texto: "x", boton: "" }, { titulo: "C", texto: "c", boton: "" }])).toEqual([
+      { titulo: "A", texto: "a", boton: "", indice: 0 },
+      { titulo: "C", texto: "c", boton: "", indice: 2 },
     ]);
   });
   it("con la config vacía no queda ninguno", () => {

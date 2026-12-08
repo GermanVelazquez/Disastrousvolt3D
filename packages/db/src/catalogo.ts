@@ -1,4 +1,4 @@
-import { CatalogSchema, configPorDefecto, type Catalog } from "@dv/schema";
+import { CatalogSchema, TEXTOS_PRODUCTO_DEFECTO, botonBeneficio, configPorDefecto, textoOPorDefecto, type Catalog } from "@dv/schema";
 import { todas, type D1Like } from "./d1";
 
 interface FilaCategoria {
@@ -94,9 +94,13 @@ export async function leerCatalogo(db: D1Like, now: Date = new Date()): Promise<
     horarioAtencion: g("horario_atencion"),
     instagramUrl: g("instagram_url") || null,
     textoEnvios: g("texto_envios"),
-    beneficios: [1, 2, 3].map((n) => ({ titulo: g(`beneficio_${n}_titulo`), texto: g(`beneficio_${n}_texto`) })),
+    beneficios: [1, 2, 3].map((n) => ({ titulo: g(`beneficio_${n}_titulo`), texto: g(`beneficio_${n}_texto`), boton: botonBeneficio(n - 1, g(`beneficio_${n}_boton`)) })),
     pedidosUrl: g("pedidos_url") || null,
     cpOrigen: g("cp_origen").trim() || null,
+    productoEnvioTitulo: textoOPorDefecto(g("producto_envio_titulo"), TEXTOS_PRODUCTO_DEFECTO.envioTitulo),
+    productoEnvioTexto: textoOPorDefecto(g("producto_envio_texto"), TEXTOS_PRODUCTO_DEFECTO.envioTexto),
+    productoRetiroTitulo: textoOPorDefecto(g("producto_retiro_titulo"), TEXTOS_PRODUCTO_DEFECTO.retiroTitulo),
+    productoRetiroTexto: textoOPorDefecto(g("producto_retiro_texto"), TEXTOS_PRODUCTO_DEFECTO.retiroTexto),
   };
 
   const productos = prods.flatMap((p) => {

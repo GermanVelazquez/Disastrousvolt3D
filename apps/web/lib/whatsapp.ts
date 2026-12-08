@@ -81,6 +81,11 @@ export function validarDatos(d: DatosPedido): string[] {
 
 export const linkWhatsApp = (numero: string, texto: string): string => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 
+/** "Seguir mis envíos" (inicio): abre WhatsApp con la consulta del estado del envío ya escrita. */
+export const MENSAJE_SEGUIMIENTO = "¡Hola! Quiero saber el estado de mi envío. Mi número de pedido es: ";
+
+export const linkSeguimiento = (numero: string): string => linkWhatsApp(numero, MENSAJE_SEGUIMIENTO);
+
 /** Botón de arrepentimiento (Res. 424/2020): abre WhatsApp directo con la solicitud ya escrita, sin formulario. */
 export const MENSAJE_ARREPENTIMIENTO =
   "¡Hola! Quiero arrepentirme de mi compra (botón de arrepentimiento).\n\nMi nombre: \nNúmero de pedido: ";

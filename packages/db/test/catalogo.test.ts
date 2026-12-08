@@ -52,12 +52,16 @@ describe("leerCatalogo", () => {
       instagramUrl: "https://instagram.com/x",
       textoEnvios: "Envíos",
       beneficios: [
-        { titulo: "A", texto: "a" },
-        { titulo: "B", texto: "b" },
-        { titulo: "C", texto: "c" },
+        { titulo: "A", texto: "a", boton: "Ver productos" },
+        { titulo: "B", texto: "b", boton: "Consultá 24 h" },
+        { titulo: "C", texto: "c", boton: "Seguir mis envíos" },
       ],
       pedidosUrl: null,
       cpOrigen: "5700",
+      productoEnvioTitulo: "Envíos a todo el país",
+      productoEnvioTexto: "Con reparto propio en nuestras zonas. Correo a todo el país según tu código postal.",
+      productoRetiroTitulo: "Listo para retirar en 2 días hábiles",
+      productoRetiroTexto: "Retiro gratis en el taller",
     });
     expect(c.entregas.map((e) => [e.id, e.cotizador, e.gratis])).toEqual([
       ["retiro", null, true],

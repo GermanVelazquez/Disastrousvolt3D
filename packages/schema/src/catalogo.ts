@@ -80,8 +80,26 @@ export const EntregaSchema = z.object({
   orden: z.number().int(),
 });
 
-/** El título puede ir vacío (base recién creada): la tienda no muestra esa tarjeta. */
-export const BeneficioSchema = z.object({ titulo: z.string(), texto: z.string() });
+/** Botón de cada tarjeta de beneficios del inicio (vacío en la config = este texto). */
+export const BOTONES_BENEFICIO_DEFECTO = ["Ver productos", "Consultá 24 h", "Seguir mis envíos"] as const;
+
+/** Textos de entrega de la página del producto (vacío en la config = estos). */
+export const TEXTOS_PRODUCTO_DEFECTO = {
+  envioTitulo: "Envíos a todo el país",
+  envioTexto: "Con reparto propio en nuestras zonas. Correo a todo el país según tu código postal.",
+  retiroTitulo: "Listo para retirar en 2 días hábiles",
+  retiroTexto: "Retiro gratis en el taller",
+} as const;
+
+/** Valor editado, o el de por defecto si está vacío o en blanco. */
+export const textoOPorDefecto = (valor: string | null | undefined, defecto: string): string => (valor ?? "").trim() || defecto;
+
+/** Texto del botón de la tarjeta `indice` (0-2). */
+export const botonBeneficio = (indice: number, valor: string | null | undefined): string =>
+  textoOPorDefecto(valor, BOTONES_BENEFICIO_DEFECTO[indice] ?? "");
+
+/** El título puede ir vacío (base recién creada): la tienda no muestra esa tarjeta. `boton` vacío = el de por defecto de su posición. */
+export const BeneficioSchema = z.object({ titulo: z.string(), texto: z.string(), boton: z.string().default("") });
 
 export const ConfigSchema = z.object({
   nombreTienda: z.string().min(1),
@@ -95,6 +113,11 @@ export const ConfigSchema = z.object({
   pedidosUrl: z.string().url().nullable(),
   /** Código postal desde donde se despacha (4 dígitos). Necesario para cotizar envíos. */
   cpOrigen: z.string().regex(/^\d{4}$/).nullable().default(null),
+  /** Bloques de entrega y retiro de la página del producto. */
+  productoEnvioTitulo: z.string().default(TEXTOS_PRODUCTO_DEFECTO.envioTitulo),
+  productoEnvioTexto: z.string().default(TEXTOS_PRODUCTO_DEFECTO.envioTexto),
+  productoRetiroTitulo: z.string().default(TEXTOS_PRODUCTO_DEFECTO.retiroTitulo),
+  productoRetiroTexto: z.string().default(TEXTOS_PRODUCTO_DEFECTO.retiroTexto),
 });
 
 export const CatalogSchema = z.object({
@@ -115,12 +138,16 @@ export const configPorDefecto = (): Config => ({
   instagramUrl: null,
   textoEnvios: "",
   beneficios: [
-    { titulo: "", texto: "" },
-    { titulo: "", texto: "" },
-    { titulo: "", texto: "" },
+    { titulo: "", texto: "", boton: BOTONES_BENEFICIO_DEFECTO[0] },
+    { titulo: "", texto: "", boton: BOTONES_BENEFICIO_DEFECTO[1] },
+    { titulo: "", texto: "", boton: BOTONES_BENEFICIO_DEFECTO[2] },
   ],
   pedidosUrl: null,
   cpOrigen: null,
+  productoEnvioTitulo: TEXTOS_PRODUCTO_DEFECTO.envioTitulo,
+  productoEnvioTexto: TEXTOS_PRODUCTO_DEFECTO.envioTexto,
+  productoRetiroTitulo: TEXTOS_PRODUCTO_DEFECTO.retiroTitulo,
+  productoRetiroTexto: TEXTOS_PRODUCTO_DEFECTO.retiroTexto,
 });
 
 /** Catálogo vacío válido: lo que se publica con la base de producción sin datos. */

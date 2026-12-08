@@ -6,7 +6,8 @@ import { ProductImage } from "@/components/ProductImage";
 import { armarSlides } from "@/lib/banners";
 import { categoriasOrdenadas, conteoPorCategoria, getCatalog, productosOrdenados } from "@/lib/catalog";
 import { beneficiosVisibles, hayWhatsApp, tiendaVacia } from "@/lib/tienda";
-import { linkWhatsApp } from "@/lib/whatsapp";
+import { botonBeneficio as textoBoton } from "@dv/schema";
+import { linkSeguimiento, linkWhatsApp } from "@/lib/whatsapp";
 
 export default function Inicio() {
   const c = getCatalog();
@@ -17,14 +18,17 @@ export default function Inicio() {
   const slides = armarSlides(c.banners, c.categorias, prods);
 
   const beneficios = [
-    { icono: Tag, href: "/ofertas/menos-de-5000" as string | null, cta: "Ver ofertas", externo: false },
+    { icono: Tag, href: "/ofertas/menos-de-5000" as string | null, externo: false },
     {
       icono: MessageCircle,
       href: hayWhatsApp(c.config.whatsappNumero) ? linkWhatsApp(c.config.whatsappNumero, "¡Hola! Quiero hacer una consulta.") : null,
-      cta: "Escribinos",
       externo: true,
     },
-    { icono: Truck, href: "/envios", cta: "Ver envíos", externo: false },
+    {
+      icono: Truck,
+      href: hayWhatsApp(c.config.whatsappNumero) ? linkSeguimiento(c.config.whatsappNumero) : null,
+      externo: true,
+    },
   ];
   const botonBeneficio = "flex h-11 items-center rounded-pill border-[1.5px] border-dorado bg-superficie px-[18px] text-sm font-bold text-texto";
 
@@ -47,7 +51,8 @@ export default function Inicio() {
       <section className="mt-7 grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
         {tarjetas.map((b) => {
           const Icono = beneficios[b.indice].icono;
-          const { href, cta, externo } = beneficios[b.indice];
+          const { href, externo } = beneficios[b.indice];
+          const cta = textoBoton(b.indice, b.boton);
           return (
             <div key={b.indice} className="flex flex-col items-center gap-1.5 rounded-2xl border border-borde bg-superficie p-6 text-center">
               <Icono size={36} strokeWidth={1.8} className="text-dorado-hover" aria-hidden="true" />

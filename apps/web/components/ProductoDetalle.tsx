@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapPin, Store } from "lucide-react";
 import type { Categoria, Config, Entrega, Producto } from "@dv/schema";
 import { descuento, formatPrecio } from "@/lib/format";
-import { hayWhatsApp } from "@/lib/tienda";
+import { bloquesEntrega, hayWhatsApp } from "@/lib/tienda";
 import { linkWhatsApp, mensajeProducto } from "@/lib/whatsapp";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./ProductImage";
@@ -20,8 +20,7 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
 
   const color = p.colores.find((c) => c.id === colorId) ?? p.colores[0];
   const off = descuento(p);
-  const envio = entregas.find((e) => e.pideDireccion);
-  const retiro = entregas.find((e) => !e.pideDireccion);
+  const bloques = bloquesEntrega(config, entregas);
   const textoPers = p.personalizable ? texto : "";
 
   const onAgregar = () => {
@@ -118,13 +117,15 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
         </div>
 
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm text-texto-2">
-          {envio && (
-            <li className="flex items-start gap-2"><MapPin size={18} className="mt-0.5 flex-none text-dorado-oscuro" aria-hidden="true" /><span><b>{envio.nombre}:</b> {envio.costoTexto}</span></li>
-          )}
-          <li className="flex items-start gap-2">
-            <Store size={18} className="mt-0.5 flex-none text-dorado-oscuro" aria-hidden="true" />
-            <span>{p.retiroInmediato ? `¡Retiralo YA!${retiro ? ` ${retiro.nombre}: ${retiro.costoTexto}` : ""}` : "Retiro a coordinar por WhatsApp."}</span>
-          </li>
+          {bloques.map((b) => {
+            const Icono = b.clave === "envio" ? MapPin : Store;
+            return (
+              <li key={b.clave} className="flex items-start gap-2">
+                <Icono size={18} className="mt-0.5 flex-none text-dorado-oscuro" aria-hidden="true" />
+                <span><b>{b.titulo}</b><br />{b.texto}</span>
+              </li>
+            );
+          })}
         </ul>
 
         {hayWhatsApp(config.whatsappNumero) ? (

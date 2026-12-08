@@ -180,9 +180,31 @@ export const CLAVES_CONFIG = [
   "beneficio_3_titulo",
   "beneficio_3_texto",
   "cp_origen",
+  "beneficio_1_boton",
+  "beneficio_2_boton",
+  "beneficio_3_boton",
+  "producto_envio_titulo",
+  "producto_envio_texto",
+  "producto_retiro_titulo",
+  "producto_retiro_texto",
+] as const;
+/** Claves de texto opcionales (vacío = el texto por defecto de `catalogo.ts`); un cliente viejo puede omitirlas. */
+const CLAVES_CONFIG_OPCIONALES = [
+  "beneficio_1_boton",
+  "beneficio_2_boton",
+  "beneficio_3_boton",
+  "producto_envio_titulo",
+  "producto_envio_texto",
+  "producto_retiro_titulo",
+  "producto_retiro_texto",
 ] as const;
 export const ConfigAdminSchema = z
-  .object(Object.fromEntries(CLAVES_CONFIG.map((k) => [k, texto(2000)])) as Record<(typeof CLAVES_CONFIG)[number], z.ZodString>)
+  .object(
+    Object.fromEntries(
+      CLAVES_CONFIG.map((k) => [k, (CLAVES_CONFIG_OPCIONALES as readonly string[]).includes(k) ? texto(2000).default("") : texto(2000)]),
+    ) as Record<Exclude<(typeof CLAVES_CONFIG)[number], (typeof CLAVES_CONFIG_OPCIONALES)[number]>, z.ZodString> &
+      Record<(typeof CLAVES_CONFIG_OPCIONALES)[number], z.ZodDefault<z.ZodString>>,
+  )
   .superRefine((c, ctx) => {
     if (!/^\d{8,15}$/.test(c.whatsapp_numero)) ctx.addIssue({ code: "custom", path: ["whatsapp_numero"], message: "solo dígitos con código de país, ej. 5492657706208" });
     if (!c.nombre_tienda) ctx.addIssue({ code: "custom", path: ["nombre_tienda"], message: "obligatorio" });

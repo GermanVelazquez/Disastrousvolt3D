@@ -34,6 +34,7 @@ Envíos a todo el país
 Correo, transporte y reparto propio
 
 Seguir mis envíos , y el al apartado para cargar las cosas al carrucel"
+- S16 Chip y reparto: "quita el de llega gratis , en donde se ven los productos , pone envios a tood el pais , es el coso verde , y quita el reparto gratis , como habiamos acordado  con el diseño que tenia"
 
 ## Tasks
 
@@ -49,7 +50,7 @@ Seguir mis envíos , y el al apartado para cargar las cosas al carrucel"
 - T11 [x] S12 worker — tienda vacía publicable: contrato tolerante a base vacía, catálogo por defecto, sync en Cloudflare sin datos de ejemplo, estados vacíos en la tienda.
 - T12 [x] S13 worker — credenciales del panel en D1 (`pnpm admin:crear`, "Cambiar contraseña" en el panel). Risk: item 2.
 - T14 [ ] S15 — datos de producción (WhatsApp, tarjetas, entregas) [parent, hecho] + código: textos de envío/retiro del producto editables, botones de las tarjetas ("Ver productos", "Consultá 24 h", "Seguir mis envíos"), sección del panel "Carrusel". Después de T13 (mismas pantallas).
-- T13 [ ] S14 worker — auditoría responsive con capturas (360/768/1280) de tienda y panel, y correcciones solo de layout sin cambiar el diseño.
+- T13 [x] S14 worker — auditoría responsive con capturas (360/768/1280) de tienda y panel, y correcciones solo de layout sin cambiar el diseño.
 - T7 [x] S6-S9 parent — verificación integrada: ABM de cada entidad de punta a punta por la API local, build, arranque. — verificación independiente de la autenticación, build completo, README con guía de puesta en marcha en Cloudflare.
 
 ## Log
@@ -102,3 +103,5 @@ Seguir mis envíos , y el al apartado para cargar las cosas al carrucel"
 - L37 Commit `9c7674f` (assess high, review nativa declinada por decisión del usuario; cubierta por la verificación independiente) y push. Los push a GitHub NO disparan despliegues (ni `b9fd18d` ni `9c7674f`), aunque el usuario activó Automatic deployments: probablemente la app de GitHub quedó ligada al Worker borrado. Publicado con el deploy hook: despliegue `525d9ec1` (commit `9c7674f`). Producción: `/api/admin/yo` sin sesión 401; `/admin/cuenta` sin sesión 302 → login; login `pequeñadisas` 200 (respaldo por env); `/admin/cuenta` con sesión 200; tienda 200. Pendiente del usuario: reconectar GitHub en Cloudflare y cambiar la contraseña desde "Mi cuenta".
 - L38 Usuario: "cargue un producto pero aun no se muestra en la pag principal , carge una categoria y un color". Diagnóstico: el producto `termo` (categoría `juguetes`, 1 foto) estaba en D1 y en `/api/catalogo`, pero no se había publicado (último despliegue anterior a la carga). Parent: login con la sesión del usuario y `POST /api/admin/publicar` → "publicando"; despliegue `b9fd5d5b` (commit `3a8fdba`): inicio muestra `termo`, `/producto/termo` 200, `/categoria/juguetes` 200. Aún sin WhatsApp ni entregas cargados; contraseña temporal sin cambiar.
 - L39 S15 datos (parent, D1 remota): config `nombre_tienda`, `whatsapp_numero` = 5492657706208 (el número del usuario, L8 de la feature anterior), `horario_atencion`, `texto_envios`, beneficios 1-3 con los títulos y textos del usuario; entregas `retiro` (Retiro en el taller, gratis, "Listo para retirar en 2 días hábiles."), `reparto` (Reparto propio, gratis en nuestras zonas, pide dirección), `correo` (Correo a todo el país, a confirmar, pide dirección). `/api/catalogo` los devuelve. Publicado con el hook: despliegue `0e8f2570`; inicio con link `wa.me/5492657706208` y las 3 tarjetas; `/producto/termo` con "Pedir por WhatsApp".
+- L40 S16 datos (parent, D1 remota): entrega `reparto` → `gratis = 0`, costo "A confirmar por WhatsApp"; `texto_envios` sin "envío gratis" para el reparto. Eso quita el chip "Llega GRATIS" (solo aparecía con una entrega gratis que pide dirección).
+- L41 T13 (worker, parcial): auditoría Playwright 21 páginas × 360/768/1280; único desborde `/admin/banners` a 360 (corregido con `grid-cols-[minmax(0,1fr)]`); links de título del carrito y de la lista de productos del admin a 44 px por debajo de `md`; excepciones: checkboxes dentro de labels de 44 px. 1280 idéntico byte a byte. El worker no pudo ver las capturas; el parent revisó `home-360` y `carrito-360`: sin cortes ni desbordes. Commit local. Decisión de texto para el bloque de envío del producto (S15 vs S16): título "Envíos a todo el país" (no "Envío GRATIS", porque el usuario pidió quitar el reparto gratis), detalle "Con reparto propio en nuestras zonas. Correo a todo el país según tu código postal."; retiro: "Listo para retirar en 2 días hábiles" / "Retiro gratis en el taller".

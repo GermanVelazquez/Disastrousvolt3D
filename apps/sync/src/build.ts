@@ -1,4 +1,4 @@
-import { CatalogSchema, COTIZADORES, MATERIALES, type Catalog, type Color, type Material } from "@dv/schema";
+import { CatalogSchema, COTIZADORES, MATERIALES, TEXTOS_PRODUCTO_DEFECTO, botonBeneficio, textoOPorDefecto, type Catalog, type Color, type Material } from "@dv/schema";
 import type { Row } from "./csv";
 import type { Sheets } from "./sources";
 
@@ -224,9 +224,14 @@ export function buildCatalog(sheets: Sheets, now: Date): BuildResult {
     beneficios: [1, 2, 3].map((n) => ({
       titulo: requerida(`beneficio_${n}_titulo`),
       texto: cfg.get(`beneficio_${n}_texto`) ?? "",
+      boton: botonBeneficio(n - 1, cfg.get(`beneficio_${n}_boton`)),
     })),
     pedidosUrl: cfg.get("pedidos_url") || null,
     cpOrigen: cpOrigen(),
+    productoEnvioTitulo: textoOPorDefecto(cfg.get("producto_envio_titulo"), TEXTOS_PRODUCTO_DEFECTO.envioTitulo),
+    productoEnvioTexto: textoOPorDefecto(cfg.get("producto_envio_texto"), TEXTOS_PRODUCTO_DEFECTO.envioTexto),
+    productoRetiroTitulo: textoOPorDefecto(cfg.get("producto_retiro_titulo"), TEXTOS_PRODUCTO_DEFECTO.retiroTitulo),
+    productoRetiroTexto: textoOPorDefecto(cfg.get("producto_retiro_texto"), TEXTOS_PRODUCTO_DEFECTO.retiroTexto),
   };
 
   if (errores.length) return { catalog: null, errores };

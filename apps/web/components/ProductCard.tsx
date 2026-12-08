@@ -7,7 +7,7 @@ import { useCart } from "./cart-context";
 import { ProductImage } from "./ProductImage";
 
 export function ProductCard({ producto: p, categoria }: { producto: Producto; categoria: Categoria }) {
-  const { agregar, gratisPais } = useCart();
+  const { agregar, enviosPais } = useCart();
   const [cant, setCant] = useState(1);
   const [agregado, setAgregado] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,7 +46,7 @@ export function ProductCard({ producto: p, categoria }: { producto: Producto; ca
         <span className="font-titulo text-[21px] font-extrabold">{formatPrecio(p.precio)}</span>
         <div className="flex flex-wrap gap-1.5">
           {p.retiroInmediato && <span className="rounded bg-exito-fondo px-1.5 py-0.5 text-xs font-bold text-exito-texto">¡Retiralo YA!</span>}
-          {gratisPais && <span className="rounded bg-exito-fondo px-1.5 py-0.5 text-xs font-extrabold text-exito-texto">Llega GRATIS</span>}
+          {enviosPais && <span className="rounded bg-exito-fondo px-1.5 py-0.5 text-xs font-bold text-exito-texto">Envíos a todo el país</span>}
         </div>
       </Link>
       <div className="mt-auto flex items-center gap-2">

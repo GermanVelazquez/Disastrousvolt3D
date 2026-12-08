@@ -102,7 +102,8 @@ export function BannersAdmin() {
 
   return (
     <div>
-      <Titulo acciones={<button type="button" onClick={crear} className={botonPrimario}><Plus size={20} aria-hidden="true" />Nuevo banner</button>}>Banners</Titulo>
+      <Titulo acciones={<button type="button" onClick={crear} className={botonPrimario}><Plus size={20} aria-hidden="true" />Nuevo banner</button>}>Carrusel del inicio</Titulo>
+      <p className="m-0 mb-4 text-sm text-texto-2">Las fotos que se ven arriba de todo en la página principal.</p>
       <p className="mb-4 mt-0 text-sm text-texto-2">Los banners son fotos que pasan en el carrusel del inicio. Podés agregar texto y un botón encima, o dejar solo la foto.</p>
       {ok && sel === null ? <p role="status" className="mb-3 rounded-[10px] bg-exito-fondo p-3 text-sm text-exito-texto">{ok}</p> : null}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">

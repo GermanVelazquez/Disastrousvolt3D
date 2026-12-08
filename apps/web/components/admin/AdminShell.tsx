@@ -14,7 +14,7 @@ const NAV = [
   { href: "/admin/pedidos", texto: "Pedidos", Icono: ClipboardList, tambien: ["/admin/pedido"] },
   { href: "/admin/categorias", texto: "Categorías", Icono: Tags, tambien: [] },
   { href: "/admin/colores", texto: "Colores", Icono: Palette, tambien: [] },
-  { href: "/admin/banners", texto: "Banners", Icono: ImagenIcon, tambien: [] },
+  { href: "/admin/banners", texto: "Carrusel", Icono: ImagenIcon, tambien: [] },
   { href: "/admin/entregas", texto: "Entregas", Icono: Truck, tambien: [] },
   { href: "/admin/configuracion", texto: "Configuración", Icono: Settings, tambien: [] },
 ];

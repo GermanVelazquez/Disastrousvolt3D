@@ -26,9 +26,14 @@ export function generarSeed(c: Catalog, todosLosColores: Color[] = []): string {
     ...c.config.beneficios.flatMap((b, i): [string, string][] => [
       [`beneficio_${i + 1}_titulo`, b.titulo],
       [`beneficio_${i + 1}_texto`, b.texto],
+      [`beneficio_${i + 1}_boton`, b.boton],
     ]),
     ["pedidos_url", c.config.pedidosUrl ?? ""],
     ["cp_origen", c.config.cpOrigen ?? ""],
+    ["producto_envio_titulo", c.config.productoEnvioTitulo],
+    ["producto_envio_texto", c.config.productoEnvioTexto],
+    ["producto_retiro_titulo", c.config.productoRetiroTitulo],
+    ["producto_retiro_texto", c.config.productoRetiroTexto],
   ];
   const partes = [
     "-- Generado por `pnpm db:seed` desde sheet/. No editar a mano.",
