@@ -1,194 +1,211 @@
 import { describe, expect, it } from "vitest";
 import {
-  ASPECTO_BANNER, ASPECTO_MOVIL, centrar, centrarEn, clamp, clampZoom, colorPromedio, estiloImagenEnCaja, moverPorPantalla, posicionObjeto,
-  rectDestino, rectMovil, rectRecorte, tamanoExportacion, zoomar, zoomContener, zoomMinimo, zoomPellizco, zoomRueda, ZOOM_MAX, ZOOM_MIN_FACTOR,
+  ASPECTO_BANNER, ASPECTO_MOVIL, avisoDeformacion, ajustarUniforme, centrarEn, clamp, deformacionPct, encajarJusto, escalarEje, escalarJunto,
+  escalaCubrir, escalaMaxima, estiloImagenEnCaja, llenarSinDeformar, moverPorPantalla, multiplicadorPellizco, multiplicadorRueda, posicionObjeto,
+  rectMovil, rectRecorte, tamanoExportacion, type Encuadre,
 } from "@/lib/banner-encuadre";
 
-describe("encuadre de banners (S17)", () => {
+const FOTOS: [number, number][] = [[4000, 2000], [1200, 600], [1000, 3000], [10000, 1000], [1192, 320], [800, 800]];
+const E = 1e-6;
+
+/** El rectángulo visible está dentro de la foto: ningún borde vacío. */
+function dentro(r: { x: number; y: number; w: number; h: number }, w: number, h: number) {
+  expect(r.x).toBeGreaterThanOrEqual(-E);
+  expect(r.y).toBeGreaterThanOrEqual(-E);
+  expect(r.x + r.w).toBeLessThanOrEqual(w + E);
+  expect(r.y + r.h).toBeLessThanOrEqual(h + E);
+}
+
+describe("encuadre de banners con escalas independientes (S17, S19)", () => {
   it("el marco tiene la proporción del carrusel de compu (1192:320) y el celular ≈360×320", () => {
     expect(ASPECTO_BANNER).toBeCloseTo(1192 / 320, 6);
     expect(ASPECTO_MOVIL).toBeCloseTo(360 / 320, 6);
   });
 
   it("clamp acota entre mínimo y máximo", () => {
-    expect(clamp(5, 0, 10)).toBe(5);
-    expect(clamp(-1, 0, 10)).toBe(0);
-    expect(clamp(11, 0, 10)).toBe(10);
+    expect([clamp(5, 0, 10), clamp(-1, 0, 10), clamp(11, 0, 10)]).toEqual([5, 0, 10]);
   });
 
-  it("zoom: cubrir = 1; contener = foto entera en el marco; mínimo = contener × 0.5; máximo 4×; valores raros caen en el rango", () => {
-    expect([ZOOM_MIN_FACTOR, ZOOM_MAX]).toEqual([0.5, 4]);
-    // foto 4000×2000: cubrir = 1192/4000... contener = 320/2000 por alto? min(1192/4000, 320/2000)=0.16; cubrir=0.298
-    expect(zoomContener(4000, 2000)).toBeCloseTo(0.16 / (1192 / 4000), 6);
-    expect(zoomMinimo(4000, 2000)).toBeCloseTo(zoomContener(4000, 2000) * 0.5, 6);
-    // foto vertical: contener manda el alto del marco
-    expect(zoomContener(1000, 3000)).toBeCloseTo(320 / 3000 / (1192 / 1000), 6);
-    // foto con la proporción del marco: contener = cubrir = 1
-    expect(zoomContener(1192, 320)).toBeCloseTo(1, 6);
-    expect(zoomMinimo(1192, 320)).toBeCloseTo(0.5, 6);
-    const min = zoomMinimo(4000, 2000);
-    expect(clampZoom(0.01, 4000, 2000)).toBeCloseTo(min, 9);
-    expect(clampZoom(min + 0.1, 4000, 2000)).toBeCloseTo(min + 0.1, 9);
-    expect(clampZoom(0.2, 4000, 2000)).toBeLessThan(1);
-    expect(clampZoom(2.5, 4000, 2000)).toBe(2.5);
-    expect(clampZoom(9, 4000, 2000)).toBe(4);
-    expect(clampZoom(Number.NaN, 4000, 2000)).toBe(1);
+  it.each(FOTOS)("foto %i×%i: en los mínimos de ambos ejes (encajar justo) la foto entera llena el marco exacto", (w, h) => {
+    const r = rectRecorte(w, h, encajarJusto(w, h));
+    expect(r).toEqual({ x: 0, y: 0, w, h });
+    // y aunque se pida mover o achicar por debajo del mínimo, no cambia: la foto no puede ser más chica que el marco
+    expect(rectRecorte(w, h, { fx: 0.2, fy: 0.5, cx: -999, cy: 99999 })).toEqual({ x: 0, y: 0, w, h });
+    expect(rectRecorte(w, h, { fx: Number.NaN, fy: -3, cx: Number.NaN, cy: 0 })).toEqual({ x: 0, y: 0, w, h });
   });
 
-  it("rectRecorte con foto más chica que el marco: se puede mover libre mientras quede entera dentro", () => {
-    const z = zoomContener(4000, 2000); // la foto entra justo de alto: sobra ancho
-    const a = rectRecorte(4000, 2000, { zoom: z, cx: 2000, cy: 1000 });
-    expect(a.h).toBeCloseTo(2000, 3);
-    expect(a.w).toBeCloseTo(2000 * ASPECTO_BANNER, 3);
-    expect(a.x).toBeCloseTo(2000 - a.w / 2, 3); // centrada
-    // pedir mucho a la izquierda: la foto queda pegada al borde derecho del marco (rect.x = srcW - w)
-    expect(rectRecorte(4000, 2000, { zoom: z, cx: -99999, cy: 1000 }).x).toBeCloseTo(4000 - a.w, 3);
-    // mucho a la derecha: pegada al borde izquierdo (rect.x = 0)
-    expect(rectRecorte(4000, 2000, { zoom: z, cx: 99999, cy: 1000 }).x).toBeCloseTo(0, 3);
-    // más chica en ambos ejes: puede quedar en cualquier punto dentro, nunca fuera
-    const zm = zoomMinimo(4000, 2000);
-    const b = rectRecorte(4000, 2000, { zoom: zm, cx: 2000 + 300, cy: 1000 + 300 });
-    expect(b.x).toBeLessThanOrEqual(0);
-    expect(b.x + b.w).toBeGreaterThanOrEqual(4000);
-    expect(b.y).toBeLessThanOrEqual(0);
-    expect(b.y + b.h).toBeGreaterThanOrEqual(2000);
-    expect(b.x + b.w / 2).toBeCloseTo(2300, 3); // se respetó el pedido (hay margen)
-    expect(b.y + b.h / 2).toBeCloseTo(1300, 3);
-    // eje con foto más grande que el marco mantiene la regla vieja (sin borde vacío)
-    const c = rectRecorte(4000, 2000, { zoom: 2, cx: -500, cy: 99999 });
-    expect(c.x).toBe(0);
-    expect(c.y + c.h).toBeCloseTo(2000, 4);
+  it("cada eje tiene su propio mínimo (1) y máximo (4× el mínimo; más solo para poder llenar una foto muy alargada)", () => {
+    expect(escalaMaxima(4000, 2000)).toEqual({ fx: 4, fy: 4 });
+    expect(escalaMaxima(1200, 600)).toEqual({ fx: 4, fy: 4 });
+    // foto vertical 1000×3000: llenar sin deformar necesita fy > 4; sigue siendo alcanzable
+    const c = escalaCubrir(1000, 3000);
+    expect(c.fx).toBe(1);
+    expect(c.fy).toBeCloseTo((3000 * ASPECTO_BANNER) / 1000, 6);
+    expect(escalaMaxima(1000, 3000).fy).toBeCloseTo(c.fy, 6);
+    // un eje puede crecer mientras el otro queda en el mínimo
+    const a = escalarEje(encajarJusto(4000, 2000), "x", 3, false, 4000, 2000);
+    expect([a.fx, a.fy]).toEqual([3, 1]);
+    const r = rectRecorte(4000, 2000, a);
+    expect(r.w).toBeCloseTo(4000 / 3, 6);
+    expect(r.h).toBe(2000);
+    expect(escalarEje(a, "y", 99, false, 4000, 2000).fy).toBe(4);
+    expect(escalarEje(a, "x", 0, false, 4000, 2000).fx).toBe(1);
   });
 
-  it("centrarEn centra sin cambiar el zoom; centrar = cubrir centrado", () => {
-    const z = zoomMinimo(4000, 2000);
-    expect(centrarEn({ zoom: z, cx: 10, cy: 20 }, 4000, 2000)).toEqual({ zoom: z, cx: 2000, cy: 1000 });
-    expect(centrar(4000, 2000)).toEqual({ zoom: 1, cx: 2000, cy: 1000 });
+  it.each(FOTOS)("foto %i×%i: el recorte nunca deja un borde vacío con cualquier escala o centro", (w, h) => {
+    const escalas = [0.1, 1, 1.7, 4, 12];
+    const centros = [-1e6, 0, w / 2, w, 1e6];
+    for (const fx of escalas) for (const fy of escalas) for (const cx of centros) for (const cy of centros) {
+      const r = rectRecorte(w, h, { fx, fy, cx, cy });
+      dentro(r, w, h);
+      expect(r.w).toBeLessThanOrEqual(w + E);
+      expect(r.h).toBeLessThanOrEqual(h + E);
+    }
   });
 
-  it("\"Foto entera\" = zoom contener centrado: el rectángulo contiene la foto completa", () => {
-    const e = { zoom: zoomContener(1000, 3000), cx: 500, cy: 1500 };
-    const r = rectRecorte(1000, 3000, e);
-    expect(r.h).toBeCloseTo(3000, 3);
-    expect(r.x).toBeLessThanOrEqual(1e-6);
-    expect(r.x + r.w).toBeGreaterThanOrEqual(1000 - 1e-6);
-  });
-
-  it("rectDestino: dónde se dibuja la foto en el lienzo exportado (fondo alrededor)", () => {
-    // foto 1000×3000 entera: rect.h = 3000, rect.w = 3000*ASPECTO; lienzo 2400 de ancho
-    const rect = rectRecorte(1000, 3000, { zoom: zoomContener(1000, 3000), cx: 500, cy: 1500 });
-    const { ancho, alto } = tamanoExportacion(rect.w);
-    expect({ ancho, alto }).toEqual({ ancho: 2400, alto: 644 });
-    const d = rectDestino(rect, 1000, 3000, ancho, alto);
-    expect(d.h).toBeCloseTo(alto, 3);
-    expect(Math.abs(d.w - d.h / 3)).toBeLessThan(0.5); // el alto se redondea a px enteros
-    expect(d.x + d.w / 2).toBeCloseTo(ancho / 2, 3);
-    expect(d.y).toBeCloseTo(0, 3);
-    // cubrir: la foto llena el lienzo y se sale por los lados
-    const c = rectDestino({ x: 0, y: 500, w: 4000, h: 1073.8 }, 4000, 2000, 2400, 644);
-    expect(c.x).toBeCloseTo(0, 6);
-    expect(c.w).toBeCloseTo(2400, 6);
-    expect(c.y).toBeCloseTo(-500 * 0.6, 0);
-  });
-
-  it("tamaño exportado con la foto chica: nunca más resolución que la foto", () => {
-    const rect = rectRecorte(800, 400, { zoom: zoomMinimo(800, 400), cx: 400, cy: 200 });
-    const t = tamanoExportacion(rect.w);
-    const d = rectDestino(rect, 800, 400, t.ancho, t.alto);
-    expect(d.w).toBeLessThanOrEqual(800 + 1e-6);
-  });
-
-  it("colorPromedio: promedio RGBA de los píxeles como #RRGGBB (ignora los transparentes)", () => {
-    expect(colorPromedio(new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 255]))).toBe("#800080");
-    expect(colorPromedio(new Uint8ClampedArray([10, 20, 30, 255, 200, 200, 200, 0]))).toBe("#0A141E");
-    expect(colorPromedio(new Uint8ClampedArray([]))).toBe("#FFFFFF");
-  });
-
-  it("rectRecorte: con zoom 1 cubre todo el ancho (foto horizontal) y respeta la proporción", () => {
-    const r = rectRecorte(4000, 2000, centrar(4000, 2000));
-    expect(r.w).toBeCloseTo(4000, 4);
-    expect(r.h).toBeCloseTo(4000 / ASPECTO_BANNER, 4);
-    expect(r.x).toBeCloseTo(0, 4);
-    expect(r.y).toBeCloseTo((2000 - r.h) / 2, 4);
-  });
-
-  it("rectRecorte: foto vertical o cuadrada también cubre el ancho; con zoom el recorte se achica", () => {
-    const v = rectRecorte(1000, 3000, centrar(1000, 3000));
-    expect(v.w).toBeCloseTo(1000, 4);
-    expect(v.h).toBeCloseTo(1000 / ASPECTO_BANNER, 4);
-    // foto muy panorámica: manda el alto
-    const p = rectRecorte(10000, 1000, centrar(10000, 1000));
-    expect(p.h).toBeCloseTo(1000, 4);
-    expect(p.w).toBeCloseTo(1000 * ASPECTO_BANNER, 4);
-    const z = rectRecorte(4000, 2000, { zoom: 2, cx: 2000, cy: 1000 });
-    expect(z.w).toBeCloseTo(2000, 4);
-    expect(z.h).toBeCloseTo(2000 / ASPECTO_BANNER, 4);
-    expect(z.x).toBeCloseTo(1000, 4);
-  });
-
-  it("rectRecorte: nunca se sale de la foto aunque el centro pida otra cosa", () => {
-    const r = rectRecorte(4000, 2000, { zoom: 2, cx: -500, cy: 99999 });
-    expect(r.x).toBe(0);
-    expect(r.y + r.h).toBeCloseTo(2000, 4);
-    const q = rectRecorte(4000, 2000, { zoom: 4, cx: 99999, cy: -4 });
-    expect(q.x + q.w).toBeCloseTo(4000, 4);
-    expect(q.y).toBe(0);
-  });
-
-  it("centrar pone el centro de la foto y zoom 1", () => {
-    expect(centrar(4000, 2000)).toEqual({ zoom: 1, cx: 2000, cy: 1000 });
-  });
-
-  it("arrastrar la foto hacia la derecha muestra más de la izquierda (el centro se mueve al revés)", () => {
-    // marco de 596 px de ancho mostrando 2000 px de foto => 1 px de pantalla = 2000/596 px de foto
-    const e0 = { zoom: 2, cx: 2000, cy: 1000 };
+  it("arrastrar: hacia la derecha muestra más de la izquierda (el centro va al revés), por eje, y sin pasar del borde", () => {
+    // 4000×2000 con fx=fy=2: rect 2000×1000; marco de 596 px => 2000/596 px de foto por px de pantalla; vertical: 1000/(596/ASPECTO)
+    const e0: Encuadre = { fx: 2, fy: 2, cx: 2000, cy: 1000 };
     const e1 = moverPorPantalla(e0, 100, 0, 596, 4000, 2000);
     expect(e1.cx).toBeCloseTo(2000 - (100 * 2000) / 596, 4);
     expect(e1.cy).toBe(1000);
     const e2 = moverPorPantalla(e0, 0, -30, 596, 4000, 2000);
-    expect(e2.cy).toBeCloseTo(1000 + (30 * 2000) / 596, 4);
+    expect(e2.cy).toBeCloseTo(1000 + (30 * 1000) / (596 / ASPECTO_BANNER), 4);
+    const tope = rectRecorte(4000, 2000, moverPorPantalla(e0, 1e5, 1e5, 596, 4000, 2000));
+    expect(tope.x).toBeCloseTo(0, 4);
+    expect(tope.y).toBeCloseTo(0, 4);
+    // en el mínimo de un eje, ese eje no se mueve
+    const ancho = moverPorPantalla({ fx: 2, fy: 1, cx: 2000, cy: 1000 }, 0, 500, 596, 4000, 2000);
+    expect(rectRecorte(4000, 2000, ancho).y).toBe(0);
+    expect(moverPorPantalla(e0, 10, 10, 0, 4000, 2000)).toEqual(e0);
   });
 
-  it("arrastrar no pasa del borde de la foto", () => {
-    const e = moverPorPantalla({ zoom: 2, cx: 2000, cy: 1000 }, 100000, 100000, 596, 4000, 2000);
+  it("\"Llenar sin deformar\" cubre el marco con la proporción original, centrado (como el comportamiento viejo)", () => {
+    const e = llenarSinDeformar(4000, 2000);
     const r = rectRecorte(4000, 2000, e);
+    expect(r.w).toBeCloseTo(4000, 4);
+    expect(r.h).toBeCloseTo(4000 / ASPECTO_BANNER, 4);
     expect(r.x).toBeCloseTo(0, 4);
-    expect(r.y).toBeCloseTo(0, 4);
+    expect(r.y).toBeCloseTo((2000 - r.h) / 2, 4);
+    const v = rectRecorte(1000, 3000, llenarSinDeformar(1000, 3000));
+    expect(v.w).toBeCloseTo(1000, 4);
+    expect(v.h).toBeCloseTo(1000 / ASPECTO_BANNER, 4);
+    const p = rectRecorte(10000, 1000, llenarSinDeformar(10000, 1000));
+    expect(p.h).toBeCloseTo(1000, 4);
+    expect(p.w).toBeCloseTo(1000 * ASPECTO_BANNER, 4);
+    for (const [w, h] of FOTOS) expect(deformacionPct(llenarSinDeformar(w, h), w, h)).toBe(0);
   });
 
-  it("zoomar cambia el zoom (dentro de 1–4) y mantiene el recorte dentro de la foto", () => {
-    const e = zoomar({ zoom: 4, cx: 3900, cy: 100 }, 1, 4000, 2000);
-    expect(e.zoom).toBe(1);
-    expect(zoomar(e, 0.0001, 4000, 2000).zoom).toBeCloseTo(zoomMinimo(4000, 2000), 9);
-    expect(zoomar(e, 99, 4000, 2000).zoom).toBe(4);
-    const r = rectRecorte(4000, 2000, zoomar({ zoom: 4, cx: 3950, cy: 1000 }, 2, 4000, 2000));
-    expect(r.x + r.w).toBeLessThanOrEqual(4000 + 1e-6);
+  it("\"Centrar\" conserva las escalas y centra", () => {
+    const c = centrarEn({ fx: 2, fy: 3, cx: 10, cy: 20 }, 4000, 2000);
+    expect(c).toEqual({ fx: 2, fy: 3, cx: 2000, cy: 1000 });
   });
 
-  it("pellizco: el zoom sigue la relación entre las distancias de los dedos; rueda: arriba acerca, abajo aleja", () => {
-    const min = zoomMinimo(4000, 2000);
-    expect(zoomPellizco(1.5, 100, 200, 4000, 2000)).toBeCloseTo(3, 6);
-    expect(zoomPellizco(1.5, 100, 10, 4000, 2000)).toBeCloseTo(min, 9);
-    expect(zoomPellizco(3, 100, 400, 4000, 2000)).toBe(4);
-    expect(zoomPellizco(2, 0, 100, 4000, 2000)).toBe(2);
-    expect(zoomRueda(2, -100, 4000, 2000)).toBeGreaterThan(2);
-    expect(zoomRueda(2, 100, 4000, 2000)).toBeLessThan(2);
-    expect(zoomRueda(1, 5000, 4000, 2000)).toBeCloseTo(min, 9);
-    expect(zoomRueda(4, -5000, 4000, 2000)).toBe(4);
+  it("\"Mantener proporción\": mover un slider mueve el otro con la proporción original (uniforme desde cubrir)", () => {
+    const [w, h] = [4000, 2000];
+    const c = escalaCubrir(w, h); // 4000×2000: fx = 1, fy = 1.8625
+    const a = escalarEje(encajarJusto(w, h), "x", c.fx * 2, true, w, h);
+    expect(a.fx).toBeCloseTo(c.fx * 2, 6);
+    expect(a.fy).toBeCloseTo(c.fy * 2, 6);
+    expect(deformacionPct(a, w, h)).toBe(0);
+    const b = escalarEje(a, "y", 1, true, w, h); // no baja de cubrir
+    expect([b.fx, b.fy]).toEqual([c.fx, c.fy]);
+    const t = escalarEje(a, "y", 99, true, w, h); // el tope lo marca el eje que llega antes a 4
+    expect(t.fy).toBeCloseTo(4, 6);
+    expect(t.fx).toBeCloseTo(4 / c.fy, 6);
   });
 
-  it("tamaño exportado: 2400×644 como máximo y sin agrandar la foto", () => {
-    expect(tamanoExportacion(4000)).toEqual({ ancho: 2400, alto: 644 });
-    expect(tamanoExportacion(2400)).toEqual({ ancho: 2400, alto: 644 });
-    expect(tamanoExportacion(1000)).toEqual({ ancho: 1000, alto: 268 });
-    expect(tamanoExportacion(100.4)).toEqual({ ancho: 100, alto: 27 });
-    expect(tamanoExportacion(0.2)).toEqual({ ancho: 1, alto: 1 });
+  it("al activar \"Mantener proporción\" se pasa a la escala uniforme más cercana que aún cubre el marco", () => {
+    const [w, h] = [4000, 2000];
+    const c = escalaCubrir(w, h);
+    // encajar justo (1,1) → el más cercano que cubre es cubrir
+    const u = ajustarUniforme(encajarJusto(w, h), w, h);
+    expect(u.fx).toBeCloseTo(c.fx, 6);
+    expect(u.fy).toBeCloseTo(c.fy, 6);
+    expect(u.cx).toBe(2000);
+    // escalas ya uniformes no cambian
+    const ya = { fx: c.fx * 1.5, fy: c.fy * 1.5, cx: 2000, cy: 1000 };
+    const v = ajustarUniforme(ya, w, h);
+    expect(v.fx).toBeCloseTo(ya.fx, 6);
+    expect(v.fy).toBeCloseTo(ya.fy, 6);
+    // escalas muy distintas: queda en el medio (geométrico) y nunca debajo de cubrir ni encima del máximo
+    const d = ajustarUniforme({ fx: 4, fy: 1, cx: 2000, cy: 1000 }, w, h);
+    expect(deformacionPct(d, w, h)).toBe(0);
+    expect(d.fx).toBeGreaterThanOrEqual(c.fx - E);
+    expect(d.fy).toBeGreaterThanOrEqual(1 - E);
+    expect(Math.max(d.fx, d.fy)).toBeLessThanOrEqual(4 + E);
+    dentro(rectRecorte(w, h, d), w, h);
+    expect(ajustarUniforme({ fx: Number.NaN, fy: 2, cx: 0, cy: 0 }, w, h).fx).toBeGreaterThanOrEqual(c.fx - E);
+  });
+
+  it("rueda, pellizco y +/-: agrandan o achican los dos ejes juntos, respetando el toggle", () => {
+    const [w, h] = [4000, 2000];
+    const e: Encuadre = { fx: 1.2, fy: 2, cx: 2000, cy: 1000 };
+    const libre = escalarJunto(e, 1.5, false, w, h);
+    expect(libre.fx).toBeCloseTo(1.8, 6);
+    expect(libre.fy).toBeCloseTo(3, 6);
+    const tope = escalarJunto(e, 100, false, w, h);
+    expect([tope.fx, tope.fy]).toEqual([4, 4]);
+    const piso = escalarJunto(e, 0.001, false, w, h);
+    expect([piso.fx, piso.fy]).toEqual([1, 1]);
+    const uni = escalarJunto(e, 1.1, true, w, h);
+    expect(deformacionPct(uni, w, h)).toBe(0);
+    const abajo = escalarJunto(e, 0.001, true, w, h);
+    const c = escalaCubrir(w, h);
+    expect(abajo.fx).toBeCloseTo(c.fx, 6);
+    expect(abajo.fy).toBeCloseTo(c.fy, 6);
+    expect(escalarJunto(e, Number.NaN, false, w, h)).toEqual(e);
+    expect(multiplicadorPellizco(100, 200)).toBeCloseTo(2, 6);
+    expect(multiplicadorPellizco(0, 200)).toBe(1);
+    expect(multiplicadorRueda(-100)).toBeGreaterThan(1);
+    expect(multiplicadorRueda(100)).toBeLessThan(1);
+  });
+
+  it("deformación: 0 % con la proporción original; el aviso aparece solo por encima de 5 %", () => {
+    const [w, h] = [4000, 2000];
+    expect(deformacionPct(llenarSinDeformar(w, h), w, h)).toBe(0);
+    // encajar justo una foto 4000×2000 en 1192:320: la foto es 2:1 y el marco 3.725:1 → se estira 86 % en horizontal
+    expect(deformacionPct(encajarJusto(w, h), w, h)).toBe(86);
+    expect(avisoDeformacion(encajarJusto(w, h), w, h)).toBe("La foto se ve estirada un 86 %");
+    expect(avisoDeformacion(llenarSinDeformar(w, h), w, h)).toBeNull();
+    // foto con la proporción del marco: encajar justo no deforma
+    expect(deformacionPct(encajarJusto(1192, 320), 1192, 320)).toBe(0);
+    expect(avisoDeformacion(encajarJusto(1192, 320), 1192, 320)).toBeNull();
+    // justo en el límite: 5 % no avisa, 6 % sí
+    const base = { fx: 1, fy: 1, cx: 596, cy: 160 };
+    expect(avisoDeformacion({ ...base, fy: 1.05 }, 1192, 320)).toBeNull();
+    expect(avisoDeformacion({ ...base, fy: 1.06 }, 1192, 320)).toBe("La foto se ve estirada un 6 %");
+    expect(avisoDeformacion({ ...base, fx: 1.06 }, 1192, 320)).toBe("La foto se ve estirada un 6 %");
+  });
+
+  it("exportación: el rectángulo visible se dibuja estirado sobre todo el lienzo, sin pasar de la resolución de la foto", () => {
+    expect(tamanoExportacion({ w: 4000, h: 1073.8 })).toEqual({ ancho: 2400, alto: 644 });
+    expect(tamanoExportacion({ w: 1000, h: 100 })).toEqual({ ancho: 1000, alto: 268 });
+    expect(tamanoExportacion({ w: 0.2, h: 0.1 })).toEqual({ ancho: 1, alto: 1 });
+    // foto alta encajada justo: el eje vertical manda (600 px × 3.725)
+    expect(tamanoExportacion(rectRecorte(1200, 600, encajarJusto(1200, 600)))).toEqual({ ancho: 2235, alto: 600 });
+    expect(tamanoExportacion(rectRecorte(4000, 2000, encajarJusto(4000, 2000)))).toEqual({ ancho: 2400, alto: 644 });
+    // proporción siempre la del carrusel
+    for (const [w, h] of FOTOS) {
+      const t = tamanoExportacion(rectRecorte(w, h, encajarJusto(w, h)));
+      expect(Math.abs(t.ancho / t.alto - ASPECTO_BANNER)).toBeLessThan(0.05 + 2 / t.alto);
+      expect(t.ancho).toBeLessThanOrEqual(2400);
+    }
+  });
+
+  it("la vista previa y la exportación usan el mismo rectángulo: la foto en la caja equivale a recortar rect", () => {
+    const r = rectRecorte(4000, 2000, { fx: 2, fy: 4, cx: 1000, cy: 500 });
+    const e = estiloImagenEnCaja(r, 4000, 2000);
+    // la foto escalada a e.width/e.height % de la caja; el origen del rectángulo visible cae en la esquina de la caja
+    expect(e.width).toBeCloseTo(200, 6);
+    expect(e.height).toBeCloseTo(400, 6);
+    expect(e.left).toBeCloseTo((-r.x / r.w) * 100, 6);
+    expect(estiloImagenEnCaja({ x: 0, y: 0, w: 4000, h: 2000 }, 4000, 2000)).toEqual({ left: 0, top: 0, width: 100, height: 100 });
+    expect(estiloImagenEnCaja({ x: 1000, y: 500, w: 2000, h: 500 }, 4000, 2000)).toEqual({ left: -50, top: -100, width: 200, height: 400 });
   });
 
   it("object-position del celular: foco% 50%, acotado y redondeado", () => {
     expect(posicionObjeto(30)).toBe("30% 50%");
-    expect(posicionObjeto(0)).toBe("0% 50%");
-    expect(posicionObjeto(100)).toBe("100% 50%");
     expect(posicionObjeto(150)).toBe("100% 50%");
     expect(posicionObjeto(-4)).toBe("0% 50%");
     expect(posicionObjeto(33.6)).toBe("34% 50%");
@@ -201,18 +218,10 @@ describe("encuadre de banners (S17)", () => {
     const centro = rectMovil(rect, 50);
     expect(centro.w).toBeCloseTo(3725 * frac, 4);
     expect(centro.h).toBe(1000);
-    expect(centro.y).toBe(50);
     expect(centro.x).toBeCloseTo(100 + (3725 - centro.w) / 2, 4);
     expect(rectMovil(rect, 0).x).toBeCloseTo(100, 4);
     expect(rectMovil(rect, 100).x + rectMovil(rect, 100).w).toBeCloseTo(100 + 3725, 4);
     expect(rectMovil(rect, 500)).toEqual(rectMovil(rect, 100));
-    // una caja más ancha que el recorte lo muestra entero
     expect(rectMovil(rect, 20, 10)).toEqual(rect);
-  });
-
-  it("estiloImagenEnCaja: posiciona la foto entera para que el recorte llene la caja (en %)", () => {
-    const e = estiloImagenEnCaja({ x: 1000, y: 500, w: 2000, h: 500 }, 4000, 2000);
-    expect(e).toEqual({ left: -50, top: -100, width: 200, height: 400 });
-    expect(estiloImagenEnCaja({ x: 0, y: 0, w: 4000, h: 2000 }, 4000, 2000)).toEqual({ left: 0, top: 0, width: 100, height: 100 });
   });
 });
