@@ -245,15 +245,16 @@ function Vista({ form, nombreCat }: { form: BannerForm; nombreCat: (id: string |
   const conFoto = form.imagenUrl !== null;
   const color = conFoto ? "#FFFFFF" : form.colorTexto;
   return (
-    <div className="relative w-full overflow-hidden rounded-[20px] border border-borde" style={{ aspectRatio: ASPECTO, background: form.colorFondo }} role="img" aria-label="Vista previa del banner">
+    // Con foto: la foto entera en su proporción (igual que en la tienda). Sin foto: el alto fijo del carrusel.
+    <div className="relative w-full overflow-hidden rounded-[20px] border border-borde" style={{ aspectRatio: conFoto ? undefined : ASPECTO, background: form.colorFondo }} role="img" aria-label="Vista previa del banner">
       {conFoto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={form.imagenUrl!} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={form.imagenUrl!} alt="" className="block h-auto w-full" />
       ) : null}
       {conFoto && hayTexto ? <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" /> : null}
       {!conFoto && !hayTexto ? <p className="absolute inset-0 m-0 flex items-center justify-center text-sm text-texto-2">Subí una foto o escribí un título</p> : null}
       {hayTexto ? (
-        <div className="relative flex h-full w-[60%] flex-col items-start justify-center gap-1 px-[5%]">
+        <div className={(conFoto ? "absolute inset-y-0 left-0" : "relative h-full") + " flex w-[60%] flex-col items-start justify-center gap-1 px-[5%]"}>
           {form.etiqueta ? <span className="rounded-pill bg-white px-2 py-0.5 text-[10px] font-bold text-texto">{form.etiqueta}</span> : null}
           {form.titulo ? <span className="font-titulo text-[clamp(14px,3.2vw,28px)] font-extrabold leading-[1.1]" style={{ color }}>{form.titulo}</span> : null}
           {form.texto ? <span className="text-[clamp(10px,1.6vw,14px)]" style={{ color }}>{form.texto}</span> : null}

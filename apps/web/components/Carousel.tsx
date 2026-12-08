@@ -35,17 +35,18 @@ export function Carousel({ slides }: { slides: Slide[] }) {
     <section
       aria-label="Promociones"
       aria-roledescription="carrusel"
-      className="relative flex h-[320px] items-center overflow-hidden rounded-[20px]"
+      // Con foto, la foto se ve entera en su proporción y define la altura; sin foto, el diseño de color de 320 px.
+      className={"relative overflow-hidden rounded-[20px] " + (conFoto ? "" : "flex h-[320px] items-center")}
       style={{ background: s.colorFondo }}
     >
       {conFoto ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={s.imagen} src={s.imagen!} alt={s.alt} className="absolute inset-0 h-full w-full object-cover" />
+          <img key={s.imagen} src={s.imagen!} alt={s.alt} className="block h-auto w-full" />
           {s.hayTexto && (
             <>
               <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent max-md:from-black/60 max-md:via-black/45" />
-              <div className="relative">{textos}</div>
+              <div className="absolute inset-0 flex items-center">{textos}</div>
             </>
           )}
         </>
