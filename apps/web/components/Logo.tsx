@@ -1,12 +1,10 @@
 import Link from "next/link";
 
+/** Logo de la tienda (`public/logo.png`). También es el ícono de la pestaña (`app/icon.png`). */
 export function LogoCubo({ size = 36 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
-      <polygon points="50,8 92,31 50,54 8,31" fill="#D4A72C" />
-      <polygon points="8,31 50,54 50,96 8,73" fill="#A9831C" />
-      <polygon points="92,31 50,54 50,96 92,73" fill="#7A5E12" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element -- sitio exportado estático, sin optimizador de imágenes
+    <img src="/logo.png" width={size} height={size} alt="" aria-hidden="true" className="flex-none rounded-lg" />
   );
 }
 
