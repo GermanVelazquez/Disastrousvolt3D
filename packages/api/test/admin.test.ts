@@ -454,4 +454,53 @@ describe("publicar", () => {
   it("solo POST", async () => {
     expect((await llamar("GET", "publicar")).status).toBe(405);
   });
+
+  describe("borra de R2 las fotos subidas que nunca se guardaron", () => {
+    const HACE_2_DIAS = new Date(Date.now() - 48 * 3600_000);
+    const poner = (clave: string, subido: Date | undefined) => r2.objetos.set(clave, { bytes: PNG, subido });
+    beforeEach(async () => {
+      db.exec("UPDATE banners SET imagen = 'banners/usado.webp' WHERE titulo = 'B1'");
+      poner("productos/p1/a.webp", HACE_2_DIAS);
+      poner("productos/p1/b.webp", HACE_2_DIAS);
+      poner("productos/p1/viejo-sin-guardar.webp", HACE_2_DIAS);
+      poner("productos/borrado/huerfana.webp", HACE_2_DIAS);
+      poner("productos/p1/recien-subida.webp", new Date());
+      poner("banners/usado.webp", HACE_2_DIAS);
+      poner("banners/viejo-sin-guardar.webp", HACE_2_DIAS);
+      poner("banners/recien-subido.webp", new Date());
+      poner("banners/sin-fecha.webp", undefined);
+      poner("otra-carpeta/x.webp", HACE_2_DIAS);
+    });
+    it("conserva las usadas, las de menos de 24 h y las de otras carpetas; borra el resto", async () => {
+      hook.mockResolvedValue(new Response("{}", { status: 200 }));
+      const r = await llamar("POST", "publicar", undefined, { e: { DEPLOY_HOOK_URL: "https://hook.example/x" } });
+      expect(r.json.estado).toBe("publicando");
+      expect([...r2.objetos.keys()].sort()).toEqual([
+        "banners/recien-subido.webp", "banners/sin-fecha.webp", "banners/usado.webp", "otra-carpeta/x.webp",
+        "productos/p1/a.webp", "productos/p1/b.webp", "productos/p1/recien-subida.webp",
+      ]);
+    });
+    it("también en local (sin hook)", async () => {
+      await llamar("POST", "publicar");
+      expect(r2.objetos.has("banners/viejo-sin-guardar.webp")).toBe(false);
+      expect(r2.objetos.has("banners/usado.webp")).toBe(true);
+    });
+    it("si la base falla, no borra nada y publica igual", async () => {
+      hook.mockResolvedValue(new Response("{}", { status: 200 }));
+      const antes = [...r2.objetos.keys()].sort();
+      db.exec("DROP TABLE producto_fotos");
+      const r = await llamar("POST", "publicar", undefined, { e: { DEPLOY_HOOK_URL: "https://hook.example/x" } });
+      expect(r).toMatchObject({ status: 200, json: { estado: "publicando" } });
+      expect([...r2.objetos.keys()].sort()).toEqual(antes);
+    });
+    it("si R2 falla, publica igual y la base no cambia", async () => {
+      hook.mockResolvedValue(new Response("{}", { status: 200 }));
+      r2.fallar = true;
+      const antes = await todas(db, "SELECT clave FROM producto_fotos UNION ALL SELECT imagen FROM banners");
+      const r = await llamar("POST", "publicar", undefined, { e: { DEPLOY_HOOK_URL: "https://hook.example/x" } });
+      expect(r).toMatchObject({ status: 200, json: { estado: "publicando" } });
+      expect(await todas(db, "SELECT clave FROM producto_fotos UNION ALL SELECT imagen FROM banners")).toEqual(antes);
+      expect(r2.objetos.has("banners/viejo-sin-guardar.webp")).toBe(true);
+    });
+  });
 });

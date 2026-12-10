@@ -11,11 +11,11 @@ export function dbConDatos() {
 
 /** R2 falso en memoria; `list` pagina de a 2 para ejercitar el cursor. */
 export function r2Falso() {
-  const objetos = new Map<string, { bytes: Uint8Array; tipo?: string }>();
+  const objetos = new Map<string, { bytes: Uint8Array; tipo?: string; subido?: Date }>();
   const r2: R2Like & { objetos: typeof objetos; fallar?: boolean } = {
     objetos,
     async put(clave, valor, opciones) {
-      objetos.set(clave, { bytes: new Uint8Array(await new Response(valor as BodyInit).arrayBuffer()), tipo: opciones?.httpMetadata?.contentType });
+      objetos.set(clave, { bytes: new Uint8Array(await new Response(valor as BodyInit).arrayBuffer()), tipo: opciones?.httpMetadata?.contentType, subido: new Date() });
       return null;
     },
     async get(clave) {
@@ -30,7 +30,7 @@ export function r2Falso() {
       const desde = opciones?.cursor ? Number(opciones.cursor) : 0;
       const pagina = todas.slice(desde, desde + 2);
       const truncated = desde + 2 < todas.length;
-      return { objects: pagina.map((key) => ({ key })), truncated, cursor: truncated ? String(desde + 2) : undefined };
+      return { objects: pagina.map((key) => ({ key, uploaded: objetos.get(key)!.subido })), truncated, cursor: truncated ? String(desde + 2) : undefined };
     },
   };
   return r2;

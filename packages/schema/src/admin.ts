@@ -32,6 +32,8 @@
  *   GET    /api/admin/pedidos?estado=&q=         → PedidoAdmin[] (más nuevos primero, máx. 200)
  *   PATCH  /api/admin/pedidos/:numero            ← PedidoCambio → PedidoAdmin
  *   POST   /api/admin/publicar                   → PublicarRespuesta
+ *          (antes borra de R2 las fotos de `productos/` y `banners/` que nada usa y tienen más de 24 h:
+ *           las subidas en el panel que nunca se guardaron)
  *   POST   /api/pedidos  (público)               ← CrearPedido → PedidoCreado
  */
 import { z } from "zod";

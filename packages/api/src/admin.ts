@@ -6,7 +6,7 @@ import {
   actualizarPedido, borrarBanner, borrarCategoria, borrarColor, borrarEntrega, borrarProducto, cambiarActivo,
   crearBanner, guardarBanner, guardarCategoria, guardarColor, guardarConfig, guardarEntrega, guardarProducto,
   leerConfig, listarBanners, listarCategorias, listarColores, listarEntregas, listarPedidos, listarProductos,
-  obtenerBanner, obtenerProducto, type D1Like,
+  obtenerBanner, obtenerProducto, todas, type D1Like,
 } from "@dv/db";
 import {
   BannerEntradaSchema, CategoriaEntradaSchema, ColorEntradaSchema, ConfigAdminSchema, ESTADOS_PEDIDO,
@@ -23,7 +23,7 @@ export interface R2Like {
   put(clave: string, valor: ArrayBuffer | ArrayBufferView | ReadableStream | string, opciones?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
   get(clave: string): Promise<unknown>;
   delete(claves: string | string[]): Promise<unknown>;
-  list(opciones?: { prefix?: string; cursor?: string }): Promise<{ objects: { key: string }[]; truncated: boolean; cursor?: string }>;
+  list(opciones?: { prefix?: string; cursor?: string }): Promise<{ objects: { key: string; uploaded?: Date }[]; truncated: boolean; cursor?: string }>;
 }
 
 export interface EntornoAdmin extends EntornoAcceso {
@@ -77,16 +77,42 @@ function mismoId(idRuta: string, idCuerpo: string) {
   if (idRuta !== idCuerpo) throw new ErrorHttp(400, "Datos inválidos", ["el id del cuerpo tiene que coincidir con el de la ruta"]);
 }
 
-/** Todas las claves de R2 bajo un prefijo (paginado). */
-async function clavesBajo(r2: R2Like, prefijo: string): Promise<string[]> {
-  const claves: string[] = [];
+/** Todos los objetos de R2 bajo un prefijo (paginado). */
+async function objetosBajo(r2: R2Like, prefijo: string): Promise<{ key: string; uploaded?: Date }[]> {
+  const objetos: { key: string; uploaded?: Date }[] = [];
   let cursor: string | undefined;
   do {
     const pagina = await r2.list({ prefix: prefijo, cursor });
-    claves.push(...pagina.objects.map((o) => o.key));
+    objetos.push(...pagina.objects);
     cursor = pagina.truncated ? pagina.cursor : undefined;
   } while (cursor);
-  return claves;
+  return objetos;
+}
+const clavesBajo = async (r2: R2Like, prefijo: string) => (await objetosBajo(r2, prefijo)).map((o) => o.key);
+
+/** Una foto subida y nunca guardada se borra recién después de este tiempo (puede ser una edición en curso). */
+const GRACIA_HUERFANAS_MS = 24 * 3600_000;
+
+/**
+ * Borra de R2 las fotos de `productos/` y `banners/` que ninguna fila de la base usa y que tienen más de 24 h
+ * (fotos subidas en el panel y nunca guardadas). Sin fecha de subida no se borra. Mejor esfuerzo.
+ */
+async function barrerHuerfanas(env: EntornoAdmin): Promise<void> {
+  try {
+    const usadas = new Set(
+      (await todas<{ k: string }>(env.DB, "SELECT clave AS k FROM producto_fotos UNION SELECT imagen FROM banners WHERE imagen IS NOT NULL")).map((f) => f.k),
+    );
+    const limite = Date.now() - GRACIA_HUERFANAS_MS;
+    const sobran: string[] = [];
+    for (const prefijo of ["productos/", "banners/"]) {
+      for (const o of await objetosBajo(env.FOTOS, prefijo)) {
+        if (!usadas.has(o.key) && o.uploaded && o.uploaded.getTime() < limite) sobran.push(o.key);
+      }
+    }
+    for (let i = 0; i < sobran.length; i += 1000) await env.FOTOS.delete(sobran.slice(i, i + 1000));
+  } catch (e) {
+    console.error("[api] no se pudieron borrar las fotos huérfanas de R2:", e);
+  }
 }
 
 /** Borra una foto de banner de R2. Mejor esfuerzo: la base ya quedó bien. */
@@ -276,6 +302,7 @@ async function subirFoto(request: Request, r2: R2Like, url: URL): Promise<Respon
 }
 
 async function publicar(env: EntornoAdmin, enviar: typeof fetch): Promise<Response> {
+  await barrerHuerfanas(env);
   const hook = (env.DEPLOY_HOOK_URL ?? "").trim();
   if (!hook) {
     const r: PublicarRespuesta = { estado: "local", mensaje: MSJ_LOCAL };
