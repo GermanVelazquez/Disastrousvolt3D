@@ -34,7 +34,7 @@ Extension (`apps/extension/`, vanilla JS ES modules, no build step): manifest MV
 
 - T1 S2-S5 backend + panel (migration, db repo, link_clave, /api/ext auth+borrador, panel API, /fotos prefix, sweep, panel page, tests, README). Route: worker A. Risk: item 2 (new auth path/token). Commit: `421e78e`
 - T2 S1-S2, S5 extension + zip packaging + install doc. Route: worker B (parallel, contract above). Commit: `4c6d2fb`
-- T3 Independent verify T1 (Risk item 2), migration 0006 in production, deploy, smoke. Route: parent + gentle-ai-verify. Commit: —
+- T3 Independent verify T1 (Risk item 2), migration 0006 in production, deploy, smoke. Route: parent + gentle-ai-verify. Commit: `b4e48af` (pushed)
 
 ## Log
 
@@ -44,3 +44,5 @@ Extension (`apps/extension/`, vanilla JS ES modules, no build step): manifest MV
 - L4 T2 done (worker B): apps/extension MV3 vanilla JS, 22 tests; zip built by `pnpm ext:zip` inside root `pnpm build` (pnpm 10 skips pre-scripts; Cloudflare runs `pnpm build` from root); zip gitignored. Commit `4c6d2fb`.
 - L5 T1 done (worker A): ext token `ext.<usuario>.<version>.<exp>.<firma>` 30 days, shared lockout, no ADMIN_LOCAL bypass, photo constants moved to packages/api/src/fotos.ts; `vence` ISO string (extension only stores it). Tests: api 359, db 99, web 190, sync 71, envios 19, extension 22. Commit `421e78e`.
 - L6 Independent verify (Risk item 2): PASS, no blockers; 67 local end-to-end probes on isolated state (token separation both ways, lockout shared, 503 unconfigured, validation leaves D1/R2 unchanged, duplicates across locale/www/query, delete removes only its photo, zip served with valid MV3). Not checked: UI in a browser, extension loaded in Chrome, live expiry, real password change. Native review due but blocked (no model for review-risk). User: "Dejarlo local por ahora" — commits stay local; next: user configures review-* models, new session, run native review, then migrate 0006 in production, push, deploy, smoke.
+- L7 Review models still unconfigured (review-risk has no model; lineage review-f3b25b6e5477081f blocked). User: "bueno seguimos sin la revision" → `gentle-ai review mode disable` (global off). Migration 0006 applied to remote D1 ✅; pushed f13d719..b4e48af to origin/main (Cloudflare builds on push).
+- L8 Pages build c614309b failed: transient `next/font` Google Fonts fetch error (reproduced once in a clean clone, passed on rerun). Retried via API → deployment d85bdab1 Active. Prod smoke: zip 200 (15 files, MV3 "Disastrousvolt Borrador"), bad ext login 401 with exact message, fake bearer 401 with exact message, /api/admin/borrador without cookie 401, /admin/borrador 302 to login, store 200. Not checked: extension loaded in Chrome against prod with real credentials.
