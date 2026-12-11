@@ -141,6 +141,39 @@ export async function verificarAcceso(request: Request, env: EntornoAcceso, ahor
   return { ok: true, usuario: cuenta.usuario };
 }
 
+// ---- Token de la extensión de Chrome (Bearer, /api/ext/*) ----
+
+/** 30 días. */
+export const DURACION_EXT_S = 30 * 24 * 3600;
+const MARCA_EXT = "ext";
+
+/**
+ * Token `ext.usuario.version.exp.firma` firmado con SESION_SECRETO. Es otro formato que la cookie del panel (5 partes, la
+ * firma cubre la marca `ext`): `leerToken` lo rechaza (exige 4 partes) y `leerTokenExt` rechaza el de la cookie. `ahora` en ms.
+ */
+export async function crearTokenExt(usuario: string, secreto: string, ahora: number = Date.now(), version = 0): Promise<{ token: string; exp: number }> {
+  const exp = Math.floor(ahora / 1000) + DURACION_EXT_S;
+  const cuerpo = `${MARCA_EXT}.${aBase64Url(enc.encode(usuario))}.${version}.${exp}`;
+  const firma = await crypto.subtle.sign("HMAC", await claveHmac(secreto, ["sign"]), enc.encode(cuerpo));
+  return { token: `${cuerpo}.${aBase64Url(new Uint8Array(firma))}`, exp };
+}
+
+/** Usuario y version si es un token de extensión auténtico y vigente; si no, null (nunca lanza). */
+export async function leerTokenExt(token: string, secreto: string, ahora: number = Date.now()): Promise<{ usuario: string; version: number } | null> {
+  try {
+    const p = token.split(".");
+    if (p.length !== 5 || p[0] !== MARCA_EXT || !/^\d{1,9}$/.test(p[2]) || !/^\d{1,12}$/.test(p[3])) return null;
+    const firma = deBase64Url(p[4]);
+    const usuarioBytes = deBase64Url(p[1]);
+    if (!firma || firma.length !== 32 || !usuarioBytes) return null;
+    const ok = await crypto.subtle.verify("HMAC", await claveHmac(secreto, ["verify"]), firma as BufferSource, enc.encode(p.slice(0, 4).join(".")));
+    if (!ok || Number(p[3]) * 1000 <= ahora) return null;
+    return { usuario: new TextDecoder("utf-8", { fatal: true }).decode(usuarioBytes), version: Number(p[2]) };
+  } catch {
+    return null;
+  }
+}
+
 // ---- API: /api/admin/* ----
 
 /** Segmentos de la ruta bajo /api/admin (decodificados) o null si no se puede interpretar. Lo usan el middleware y el router. */

@@ -3,10 +3,10 @@
  * Lo llama la función de Pages (`functions/api/admin/[[ruta]].ts`) una vez que el middleware verificó el acceso.
  */
 import {
-  actualizarPedido, borrarBanner, borrarCategoria, borrarColor, borrarEntrega, borrarProducto, cambiarActivo,
+  actualizarPedido, borrarBanner, borrarBorrador, borrarCategoria, borrarColor, borrarEntrega, borrarProducto, cambiarActivo,
   crearBanner, guardarBanner, guardarCategoria, guardarColor, guardarConfig, guardarEntrega, guardarProducto,
-  leerConfig, listarBanners, listarCategorias, listarColores, listarEntregas, listarPedidos, listarProductos,
-  obtenerBanner, obtenerProducto, todas, type D1Like,
+  leerConfig, listarBanners, listarBorrador, listarCategorias, listarColores, listarEntregas, listarPedidos, listarProductos,
+  obtenerBanner, obtenerBorrador, obtenerProducto, todas, type D1Like,
 } from "@dv/db";
 import {
   BannerEntradaSchema, CategoriaEntradaSchema, ColorEntradaSchema, ConfigAdminSchema, ESTADOS_PEDIDO,
@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { segmentosAdmin, type EntornoAcceso } from "./auth";
 import { manejarCuenta } from "./cuenta";
+import { MAX_FOTO, TIPOS_FOTO } from "./fotos";
 import { manejarLogin, manejarLogout } from "./login";
 import { detallesZod, ErrorHttp, errorApi, json, leerBytes, leerJson, respuestaDeError, sinContenido } from "./http";
 
@@ -40,22 +41,9 @@ export interface ContextoAdmin {
 }
 
 const MAX_JSON = 256 * 1024;
-const MAX_FOTO = 5 * 1024 * 1024;
 const ID = /^[a-z0-9-]+$/;
 const MSJ_LOCAL = "En local: corré pnpm build para ver los cambios en la tienda.";
 const MSJ_PUBLICANDO = "Publicando los cambios: la tienda se actualiza en unos minutos.";
-
-const TIPOS_FOTO: Record<string, { ext: string; firma: (b: Uint8Array) => boolean }> = {
-  "image/webp": {
-    ext: "webp",
-    firma: (b) => ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 4) === "WEBP",
-  },
-  "image/jpeg": { ext: "jpg", firma: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
-  "image/png": { ext: "png", firma: (b) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((v, i) => b[i] === v) },
-};
-function ascii(b: Uint8Array, desde: number, n: number) {
-  return String.fromCharCode(...b.slice(desde, desde + n));
-}
 
 const noPermitido = (...metodos: string[]) => errorApi(405, "Método no permitido", undefined, { Allow: metodos.join(", ") });
 const noExiste = () => errorApi(404, "No existe");
@@ -94,17 +82,17 @@ const clavesBajo = async (r2: R2Like, prefijo: string) => (await objetosBajo(r2,
 const GRACIA_HUERFANAS_MS = 24 * 3600_000;
 
 /**
- * Borra de R2 las fotos de `productos/` y `banners/` que ninguna fila de la base usa y que tienen más de 24 h
+ * Borra de R2 las fotos de `productos/`, `banners/` y `borrador/` que ninguna fila de la base usa y que tienen más de 24 h
  * (fotos subidas en el panel y nunca guardadas). Sin fecha de subida no se borra. Mejor esfuerzo.
  */
 async function barrerHuerfanas(env: EntornoAdmin): Promise<void> {
   try {
     const usadas = new Set(
-      (await todas<{ k: string }>(env.DB, "SELECT clave AS k FROM producto_fotos UNION SELECT imagen FROM banners WHERE imagen IS NOT NULL")).map((f) => f.k),
+      (await todas<{ k: string }>(env.DB, "SELECT clave AS k FROM producto_fotos UNION SELECT imagen FROM banners WHERE imagen IS NOT NULL UNION SELECT foto FROM borrador WHERE foto IS NOT NULL")).map((f) => f.k),
     );
     const limite = Date.now() - GRACIA_HUERFANAS_MS;
     const sobran: string[] = [];
-    for (const prefijo of ["productos/", "banners/"]) {
+    for (const prefijo of ["productos/", "banners/", "borrador/"]) {
       for (const o of await objetosBajo(env.FOTOS, prefijo)) {
         if (!usadas.has(o.key) && o.uploaded && o.uploaded.getTime() < limite) sobran.push(o.key);
       }
@@ -122,6 +110,16 @@ async function borrarFotoBanner(r2: R2Like, clave: string | null): Promise<void>
     await r2.delete(clave);
   } catch (e) {
     console.error("[api] no se pudo borrar la foto del banner de R2:", e);
+  }
+}
+
+/** Borra una foto del borrador de R2. Mejor esfuerzo: la base ya quedó bien. */
+export async function borrarFotoBorrador(r2: R2Like, clave: string | null): Promise<void> {
+  if (!clave || !clave.startsWith("borrador/")) return;
+  try {
+    await r2.delete(clave);
+  } catch (e) {
+    console.error("[api] no se pudo borrar la foto del borrador de R2:", e);
   }
 }
 
@@ -222,6 +220,16 @@ async function enrutar(request: Request, ctx: ContextoAdmin): Promise<Response> 
         return sinContenido();
       }
       return noPermitido("PUT", "DELETE");
+    }
+
+    case "borrador": {
+      if (!id) return metodo === "GET" ? json(await listarBorrador(env.DB)) : noPermitido("GET");
+      if (metodo !== "DELETE") return noPermitido("DELETE");
+      const n = numeroValido(id);
+      const anterior = await obtenerBorrador(env.DB, n);
+      await borrarBorrador(env.DB, n);
+      await borrarFotoBorrador(env.FOTOS, anterior.foto);
+      return sinContenido();
     }
 
     case "config":

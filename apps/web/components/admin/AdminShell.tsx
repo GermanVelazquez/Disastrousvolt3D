@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Boxes, ClipboardList, ExternalLink, Image as ImagenIcon, LogOut, Palette, UserCog, Rocket, Settings, Tags, Truck } from "lucide-react";
+import { Boxes, ClipboardList, Bookmark, ExternalLink, Image as ImagenIcon, LogOut, Palette, UserCog, Rocket, Settings, Tags, Truck } from "lucide-react";
 import type { PublicarRespuesta } from "@dv/schema";
 import { LogoCubo } from "@/components/Logo";
 import { api, cerrarSesion, comoPanel } from "@/lib/admin-api";
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/colores", texto: "Colores", Icono: Palette, tambien: [] },
   { href: "/admin/banners", texto: "Carrusel", Icono: ImagenIcon, tambien: [] },
   { href: "/admin/entregas", texto: "Entregas", Icono: Truck, tambien: [] },
+  { href: "/admin/borrador", texto: "Borrador", Icono: Bookmark, tambien: [] },
   { href: "/admin/configuracion", texto: "Configuración", Icono: Settings, tambien: [] },
 ];
 

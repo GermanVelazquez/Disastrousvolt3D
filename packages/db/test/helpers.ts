@@ -5,7 +5,7 @@ import { crearDbEnMemoria } from "../src/node-sqlite";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-export const MIGRACIONES = ["0001_inicial.sql", "0002_categorias_y_banners.sql", "0003_login.sql", "0004_admin_cuenta.sql", "0005_banner_foco.sql"];
+export const MIGRACIONES = ["0001_inicial.sql", "0002_categorias_y_banners.sql", "0003_login.sql", "0004_admin_cuenta.sql", "0005_banner_foco.sql", "0006_borrador.sql"];
 export const RAIZ_REPO = RAIZ;
 
 /** Base en memoria con las migraciones reales aplicadas. */

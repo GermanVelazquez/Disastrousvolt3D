@@ -60,3 +60,19 @@ describe("GET /fotos/*", () => {
     expect(r.status).toBe(500);
   });
 });
+
+describe("GET /fotos/borrador/*", () => {
+  it("sirve borrador/ con cache inmutable y nosniff", async () => {
+    const clave = "borrador/11111111-1111-1111-1111-111111111111.webp";
+    const { c, pedidas } = ctx(clave.split("/"), { [clave]: { tipo: "image/webp" } });
+    const r = await onRequestGet(c);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toBe("image/webp");
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(pedidas).toEqual([clave]);
+  });
+  it("una foto borrada de borrador/ responde 404", async () => {
+    expect((await onRequestGet(ctx(["borrador", "x.png"]).c)).status).toBe(404);
+  });
+});

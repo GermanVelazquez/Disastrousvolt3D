@@ -1,4 +1,4 @@
-/** GET /fotos/productos/... y /fotos/banners/... — sirve las fotos desde el bucket R2 `FOTOS` (solo esos prefijos). */
+/** GET /fotos/productos/..., /fotos/banners/... y /fotos/borrador/... — sirve las fotos desde el bucket R2 `FOTOS` (solo esos prefijos). */
 
 interface R2ObjetoLike {
   body: ReadableStream;
@@ -19,7 +19,7 @@ const TIPOS: Record<string, string> = {
   avif: "image/avif",
 };
 
-const PREFIJOS = ["productos", "banners"];
+const PREFIJOS = ["productos", "banners", "borrador"];
 
 const noEncontrada = () => new Response("No encontrada", { status: 404 });
 

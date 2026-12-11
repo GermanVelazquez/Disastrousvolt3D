@@ -34,6 +34,9 @@
  *   POST   /api/admin/publicar                   → PublicarRespuesta
  *          (antes borra de R2 las fotos de `productos/` y `banners/` que nada usa y tienen más de 24 h:
  *           las subidas en el panel que nunca se guardaron)
+ *   GET    /api/admin/borrador                   → BorradorItem[] (más nuevos primero)
+ *   DELETE /api/admin/borrador/:id               → 204 (borra también la foto de R2, mejor esfuerzo), 404 si no existe
+ *   (/api/ext/*: API de la extensión de Chrome con token Bearer propio; ver `packages/api/src/ext.ts`)
  *   POST   /api/pedidos  (público)               ← CrearPedido → PedidoCreado
  */
 import { z } from "zod";
@@ -284,3 +287,25 @@ export type PedidoCreado = { numero: number; total: number };
 export type PublicarRespuesta =
   | { estado: "publicando"; mensaje: string }
   | { estado: "local"; mensaje: string };
+
+// ---- Borrador (extensión de Chrome) ----
+
+/** Un modelo guardado en el borrador. `fotoUrl` = `/fotos/borrador/<uuid>.<ext>` o null; `repetido` = otra fila comparte el link normalizado. */
+export interface BorradorItem {
+  id: number;
+  link: string;
+  titulo: string;
+  fotoUrl: string | null;
+  creado: string;
+  repetido: boolean;
+}
+
+/** Un guardado previo con el mismo link (respuesta de `GET /api/ext/borrador/existe`). */
+export type BorradorRepetido = Pick<BorradorItem, "id" | "titulo" | "creado" | "fotoUrl">;
+
+/** `POST /api/ext/login` → 200. `vence` = instante de vencimiento en ISO 8601. */
+export interface ExtLoginRespuesta {
+  token: string;
+  usuario: string;
+  vence: string;
+}
