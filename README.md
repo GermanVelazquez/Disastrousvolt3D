@@ -156,6 +156,22 @@ Desarrollo local sin cambios: `pnpm sync` (sin `CF_PAGES`) sigue leyendo `sheet/
 
 El usuario puede llevar ñ y tildes: se compara en forma normalizada (NFC), así que `pequeñadisas` entra igual desde cualquier teclado. Iteraciones del hash: 30000, pensado para el límite de CPU del plan gratis de Workers (Cloudflare tampoco acepta más de 100000); el valor viaja dentro del hash.
 
+## SEO
+
+La tienda se publica en `https://disastrousvolt3d.pages.dev` y apunta a "impresiones 3D", "disastrousvolt" y búsquedas locales de Villa Mercedes (San Luis), con envíos a todo el país. Todo sale de `apps/web/lib/seo.ts`:
+
+- `/sitemap.xml` (`app/sitemap.ts`): inicio, categorías, productos, `/envios`, `/ofertas/menos-de-5000` y `/legales/*`. No incluye `/buscar`, `/carrito`, `/admin` ni `/api`.
+- `/robots.txt` (`app/robots.ts`): permite todo salvo `/admin`, `/api`, `/carrito` y `/buscar`, y enlaza el sitemap.
+- Cada página pública tiene título y descripción con palabras clave, URL canónica, vista previa al compartir (Open Graph/Twitter: foto del producto o logo) y, en productos, datos estructurados (Product con precio en ARS + migas); la home lleva datos del negocio con zona de servicio. Por ahora **sin** teléfono, WhatsApp, redes ni dirección en esos datos.
+- **Origen del sitio**: constante `DEFAULT_SITE_ORIGIN` en `apps/web/lib/seo.ts`, que se puede pisar al compilar con la variable `NEXT_PUBLIC_SITE_ORIGIN` (por ejemplo `https://www.midominio.com`). Cambiarla alcanza para mover sitemap, canonicales, vista previa y datos estructurados a un dominio propio.
+- **Verificación de Search Console**: si al compilar existe `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` (el código del método "etiqueta HTML"), la home emite `<meta name="google-site-verification">`; sin la variable no se emite nada.
+
+Lo que tenés que hacer vos:
+
+1. En Google Search Console agregá la propiedad con el método "prefijo de URL" (`https://disastrousvolt3d.pages.dev`), copiá el código de la etiqueta HTML a `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, volvé a compilar/publicar y verificá. Luego enviá `sitemap.xml`.
+2. Creá el Perfil de Negocio de Google como negocio **con área de servicio** en Villa Mercedes, San Luis (sin mostrar dirección si no querés atender al público).
+3. En el panel, escribí 2–3 líneas con palabras clave en la descripción de cada categoría (por ejemplo "Luminarias impresas en 3D en Villa Mercedes: lámparas y veladores a pedido").
+
 ## Pendiente / supuestos
 
 - Falta `docs/spec/MVP por WhatsApp.md`: el esquema de datos se armó a partir del diseño.

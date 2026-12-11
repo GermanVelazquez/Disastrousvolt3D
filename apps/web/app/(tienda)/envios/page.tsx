@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
 import { EntregaCard } from "@/components/EntregaCard";
 import { getCatalog } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/seo";
 import { hayWhatsApp } from "@/lib/tienda";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
-export const metadata: Metadata = { title: "Envíos" };
+export function generateMetadata(): Metadata {
+  return pageMetadata({
+    path: "/envios",
+    titulo: "Envíos a todo el país",
+    descripcion: "Envíos a todo el país desde Villa Mercedes, San Luis, y retiro en el lugar. Consultá costo y plazo de tus productos de impresión 3D a pedido.",
+    nombreTienda: getCatalog().config.nombreTienda,
+  });
+}
 
 export default function EnviosPage() {
   const { entregas, config } = getCatalog();

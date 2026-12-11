@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageCircle, Tag, Truck } from "lucide-react";
 import { Carousel } from "@/components/Carousel";
@@ -7,7 +8,20 @@ import { armarSlides } from "@/lib/banners";
 import { categoriasOrdenadas, conteoPorCategoria, getCatalog, productosOrdenados } from "@/lib/catalog";
 import { beneficiosVisibles, hayWhatsApp, tiendaVacia } from "@/lib/tienda";
 import { botonBeneficio as textoBoton } from "@dv/schema";
+import { HOME_LINEA, homeDescripcion, homeJsonLd, homeTitulo, jsonLdScript, pageMetadata } from "@/lib/seo";
 import { linkSeguimiento, linkWhatsApp } from "@/lib/whatsapp";
+
+export function generateMetadata(): Metadata {
+  const { nombreTienda } = getCatalog().config;
+  return pageMetadata({
+    path: "/",
+    titulo: homeTitulo(nombreTienda),
+    descripcion: homeDescripcion(),
+    nombreTienda,
+    tituloAbsoluto: true,
+    verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+  });
+}
 
 export default function Inicio() {
   const c = getCatalog();
@@ -38,6 +52,7 @@ export default function Inicio() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(homeJsonLd(c.config.nombreTienda)) }} />
       {vacia ? (
         <section aria-labelledby="preparando" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-borde-punteado bg-superficie px-6 py-16 text-center">
           <h1 id="preparando" className="m-0 font-titulo text-[32px] font-extrabold">Estamos preparando la tienda</h1>
@@ -46,6 +61,8 @@ export default function Inicio() {
       ) : (
         <Carousel slides={slides} />
       )}
+
+      <p className="m-0 mt-4 text-center text-sm text-texto-2">{HOME_LINEA}</p>
 
       {tarjetas.length > 0 && (
       <section className="mt-7 grid gap-5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductoDetalle } from "@/components/ProductoDetalle";
 import { getCatalog, productosOrdenados } from "@/lib/catalog";
+import { breadcrumbJsonLd, jsonLdScript, productoDescripcion, productoJsonLd, productoTitulo, pageMetadata } from "@/lib/seo";
 import { paramsEstaticos } from "@/lib/tienda";
 
 type Params = { id: string };
@@ -19,7 +20,9 @@ export function generateStaticParams(): Params[] {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { id } = await params;
   const p = getCatalog().productos.find((x) => x.id === id);
-  return { title: p?.titulo ?? "Producto", description: p?.descripcionCorta };
+  if (!p) return { title: "Producto" };
+  const { nombreTienda } = getCatalog().config;
+  return pageMetadata({ path: `/producto/${p.id}`, titulo: productoTitulo(p.titulo), descripcion: productoDescripcion(p), imagen: p.fotos[0], nombreTienda });
 }
 
 export default async function ProductoPage({ params }: { params: Promise<Params> }) {
@@ -33,6 +36,8 @@ export default async function ProductoPage({ params }: { params: Promise<Params>
   const fila = "flex justify-between gap-4 border-b border-borde-suave py-2.5 text-[15px]";
   return (
     <div className="flex flex-col gap-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(productoJsonLd(p, cat, c.config.nombreTienda)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd(p, cat)) }} />
       <nav aria-label="Migas de pan" className="flex flex-wrap items-center gap-2 text-sm text-texto-2">
         <Link href="/" className="flex min-h-toque items-center font-bold text-link">Inicio</Link>
         <span aria-hidden="true">›</span>

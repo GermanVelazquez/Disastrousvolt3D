@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BuscarView } from "@/components/BuscarView";
+import { pageMetadata } from "@/lib/seo";
 import { categoriasOrdenadas, getCatalog, productosOrdenados } from "@/lib/catalog";
 
-export const metadata: Metadata = { title: "Buscar" };
+export function generateMetadata(): Metadata {
+  return pageMetadata({ path: "/buscar", titulo: "Buscar", descripcion: "Buscá productos impresos en 3D.", nombreTienda: getCatalog().config.nombreTienda });
+}
 
 export default function BuscarPage() {
   const c = getCatalog();

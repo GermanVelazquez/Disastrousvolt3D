@@ -53,7 +53,7 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
             >
               {f ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={f} alt="" className="h-full w-full object-cover" />
+                <img src={f} alt={p.titulo} className="h-full w-full object-cover" />
               ) : (
                 <span className="mx-auto block h-8 w-8 rounded-md" style={{ background: color.hex }} />
               )}

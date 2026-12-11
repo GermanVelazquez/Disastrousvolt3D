@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Listing } from "@/components/Listing";
 import { categoriasOrdenadas, conteoPorCategoria, getCatalog, productosOrdenados } from "@/lib/catalog";
 import { productosDeCategoria } from "@/lib/categorias";
+import { categoriaDescripcion, categoriaTitulo, pageMetadata } from "@/lib/seo";
 import { paramsEstaticos } from "@/lib/tienda";
 
 type Params = { id: string };
@@ -18,7 +19,9 @@ export function generateStaticParams(): Params[] {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { id } = await params;
   const cat = getCatalog().categorias.find((c) => c.id === id);
-  return { title: cat?.nombre ?? "Categoría", description: cat?.descripcion };
+  const { nombreTienda } = getCatalog().config;
+  if (!cat) return { title: "Categoría" };
+  return pageMetadata({ path: `/categoria/${cat.id}`, titulo: categoriaTitulo(cat.nombre), descripcion: categoriaDescripcion(cat), nombreTienda });
 }
 
 export default async function CategoriaPage({ params }: { params: Promise<Params> }) {

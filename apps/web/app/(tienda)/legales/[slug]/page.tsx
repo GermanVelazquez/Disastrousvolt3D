@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Undo2 } from "lucide-react";
 import { getCatalog } from "@/lib/catalog";
 import { BORRADOR, LEGALES, legalPorSlug } from "@/lib/legales";
+import { pageMetadata } from "@/lib/seo";
 import { hayWhatsApp } from "@/lib/tienda";
 import { linkArrepentimiento } from "@/lib/whatsapp";
 
@@ -17,7 +18,10 @@ export function generateStaticParams(): Params[] {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
-  return { title: legalPorSlug(slug)?.titulo ?? "Información" };
+  const legal = legalPorSlug(slug);
+  if (!legal) return { title: "Información" };
+  const { nombreTienda } = getCatalog().config;
+  return pageMetadata({ path: `/legales/${slug}`, titulo: legal.titulo, descripcion: `${legal.titulo} de ${nombreTienda}: tienda de impresión 3D a pedido en Villa Mercedes, San Luis, con envíos a todo el país.`, nombreTienda });
 }
 
 export default async function LegalPage({ params }: { params: Promise<Params> }) {
