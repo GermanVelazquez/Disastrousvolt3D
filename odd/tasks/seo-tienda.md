@@ -19,7 +19,7 @@ Technical SEO for the public store (Next.js 15 App Router, `output: "export"`, a
 
 ## Tasks
 
-- T1 S1–S12 · worker · commit: (pending)
+- T1 S1–S12 · worker · commit: 95ec1a6
 
 ## Log
 
