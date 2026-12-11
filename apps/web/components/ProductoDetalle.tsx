@@ -49,7 +49,7 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
               aria-pressed={i === foto}
               onClick={() => setFoto(i)}
               className={"h-[76px] w-[76px] overflow-hidden rounded-[10px] border-2 p-0 " + (i === foto ? "border-texto" : "border-borde")}
-              style={{ background: categoria.colorFondo }}
+              style={{ background: f ? "#fff" : categoria.colorFondo }}
             >
               {f ? (
                 // eslint-disable-next-line @next/next/no-img-element
