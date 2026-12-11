@@ -13,6 +13,7 @@
     "dev:full": "pnpm build && wrangler pages dev",
     "typecheck:api": "tsc -p functions --noEmit",
     "ext:zip": "node scripts/empaquetar-extension.mjs",
+    "ext:exe": "node scripts/instalador-extension.mjs",
     "admin:crear": "node scripts/admin-crear.mjs",
     "admin:secreto": "node scripts/admin-secreto.mjs"
   },
