@@ -60,7 +60,8 @@ function conImpresion(nombre: string): string {
   return p ? `${n} ${p} en 3D` : `${n} · impresión 3D`;
 }
 
-export const categoriaTitulo = conImpresion;
+/** Formato único: las categorías cambian seguido y el nombre puede ser cualquier cosa ("Navidad", "Día del Niño"). */
+export const categoriaTitulo = (nombre: string): string => `${nombre.trim()} · impresión 3D`;
 export const productoTitulo = conImpresion;
 export const homeTitulo = (nombreTienda: string): string => `Impresiones 3D en Villa Mercedes, San Luis · ${nombreTienda}`;
 

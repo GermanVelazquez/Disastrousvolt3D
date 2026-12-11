@@ -49,13 +49,12 @@ describe("S4 robots", () => {
 
 describe("S6 títulos y descripciones", () => {
   it("home", () => expect(homeTitulo("disastrousvolt.3D")).toBe("Impresiones 3D en Villa Mercedes, San Luis · disastrousvolt.3D"));
-  it("categoría femenina/ejemplo aprobado", () => expect(categoriaTitulo("Luminaria")).toBe("Luminaria impresa en 3D"));
-  it("categoría con otros géneros/números", () => {
-    expect(categoriaTitulo("Accesorios")).toBe("Accesorios impresos en 3D");
-    expect(categoriaTitulo("Macetas")).toBe("Macetas impresas en 3D");
-    expect(categoriaTitulo("Organizadores")).toBe("Organizadores · impresión 3D");
-    expect(categoriaTitulo("Juguetes")).toBe("Juguetes · impresión 3D");
-    expect(categoriaTitulo("Porta vasos")).toBe("Porta vasos · impresión 3D");
+  it("categoría: formato único '<Categoría> · impresión 3D' para cualquier nombre (L6)", () => {
+    expect(categoriaTitulo("Luminaria")).toBe("Luminaria · impresión 3D");
+    expect(categoriaTitulo("Navidad")).toBe("Navidad · impresión 3D");
+    expect(categoriaTitulo("Jardinería")).toBe("Jardinería · impresión 3D");
+    expect(categoriaTitulo("Accesorios")).toBe("Accesorios · impresión 3D");
+    expect(categoriaTitulo("  Día de la Madre ")).toBe("Día de la Madre · impresión 3D");
   });
   it("producto", () => {
     expect(productoTitulo("Lámpara Luna")).toBe("Lámpara Luna impresa en 3D");
@@ -67,6 +66,7 @@ describe("S6 títulos y descripciones", () => {
   it("los títulos no repiten el nombre de la tienda", () => {
     expect(productoTitulo("Lámpara Luna").toLowerCase()).not.toContain("disastrousvolt");
     expect(categoriaTitulo("Luminaria").toLowerCase()).not.toContain("disastrousvolt");
+    expect(productoTitulo("Lámpara Luna").toLowerCase()).not.toContain("disastrousvolt");
   });
   it("descripción de producto: a pedido, precio y envíos", () => {
     const d = productoDescripcion(c.productos[0]);
