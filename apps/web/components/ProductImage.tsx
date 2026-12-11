@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import type { Categoria, Producto } from "@dv/schema";
 import { CubePlaceholder } from "./CubePlaceholder";
 
-/** Primera foto del producto, o el cubo de su color sobre el fondo de la categoría. */
+/**
+ * Primera foto del producto, o el cubo de su color sobre el fondo de la categoría.
+ * La foto se ve completa (`object-contain`) sea cual sea su proporción; el fondo de la categoría rellena el resto.
+ */
 export function ProductImage({
   producto,
   categoria,
@@ -21,7 +24,7 @@ export function ProductImage({
     <div className={"relative flex items-center justify-center overflow-hidden " + className} style={{ background: categoria.colorFondo }}>
       {foto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={foto} alt={producto?.titulo ?? ""} className="h-full w-full object-cover" loading="lazy" />
+        <img src={foto} alt={producto?.titulo ?? ""} className="h-full w-full object-contain" loading="lazy" />
       ) : (
         <CubePlaceholder color={producto?.colores[0]?.hex ?? categoria.colorAcento} size={cubeSize} bordeado />
       )}
