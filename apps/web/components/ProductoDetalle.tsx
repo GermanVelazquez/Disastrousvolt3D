@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MapPin, Store } from "lucide-react";
 import type { Categoria, Config, Entrega, Producto } from "@dv/schema";
 import { descuento, formatPrecio } from "@/lib/format";
@@ -7,6 +7,7 @@ import { bloquesEntrega, hayWhatsApp } from "@/lib/tienda";
 import { linkWhatsApp, mensajeProducto } from "@/lib/whatsapp";
 import { useCart } from "./cart-context";
 import { ProductImage } from "./ProductImage";
+import { FotoLightbox } from "./FotoLightbox";
 
 export function ProductoDetalle({ producto: p, categoria, config, entregas }: { producto: Producto; categoria: Categoria; config: Config; entregas: Entrega[] }) {
   const { agregar } = useCart();
@@ -14,6 +15,9 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
   const [texto, setTexto] = useState("");
   const [cant, setCant] = useState(1);
   const [foto, setFoto] = useState(0);
+  const [ampliada, setAmpliada] = useState(false);
+  const fotoBtn = useRef<HTMLButtonElement>(null);
+  const cerrarLightbox = useCallback(() => { setAmpliada(false); setTimeout(() => fotoBtn.current?.focus(), 0); }, []);
   const [agregado, setAgregado] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -30,16 +34,34 @@ export function ProductoDetalle({ producto: p, categoria, config, entregas }: { 
     timer.current = setTimeout(() => setAgregado(false), 1800);
   };
 
+  const imagenPrincipal = (
+    <ProductImage
+      producto={{ ...p, fotos: p.fotos.length ? [p.fotos[foto] ?? p.fotos[0]] : [] }}
+      categoria={categoria}
+      className="h-[440px] w-full rounded-xl"
+      cubeSize={220}
+    />
+  );
   const miniaturas = p.fotos.length > 0 ? p.fotos : [""];
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-3 self-start rounded-2xl border border-borde bg-superficie p-4">
-        <ProductImage
-          producto={{ ...p, fotos: p.fotos.length ? [p.fotos[foto] ?? p.fotos[0]] : [] }}
-          categoria={categoria}
-          className="h-[440px] w-full rounded-xl"
-          cubeSize={220}
-        />
+        {p.fotos.length > 0 ? (
+          <button
+            ref={fotoBtn}
+            type="button"
+            aria-label="Ampliar foto"
+            onClick={() => setAmpliada(true)}
+            className="block w-full cursor-zoom-in rounded-xl border-0 bg-transparent p-0"
+          >
+            {imagenPrincipal}
+          </button>
+        ) : (
+          imagenPrincipal
+        )}
+        {ampliada && p.fotos.length > 0 && (
+          <FotoLightbox fotos={p.fotos} indice={foto} titulo={p.titulo} onCambiar={setFoto} onCerrar={cerrarLightbox} />
+        )}
         <div className="flex flex-wrap gap-2" role="group" aria-label="Fotos del producto">
           {miniaturas.map((f, i) => (
             <button
