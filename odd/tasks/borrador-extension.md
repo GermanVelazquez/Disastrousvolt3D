@@ -32,8 +32,8 @@ Extension (`apps/extension/`, vanilla JS ES modules, no build step): manifest MV
 
 ## Tasks
 
-- T1 S2-S5 backend + panel (migration, db repo, link_clave, /api/ext auth+borrador, panel API, /fotos prefix, sweep, panel page, tests, README). Route: worker A. Risk: item 2 (new auth path/token). Commit: —
-- T2 S1-S2, S5 extension + zip packaging + install doc. Route: worker B (parallel, contract above). Commit: —
+- T1 S2-S5 backend + panel (migration, db repo, link_clave, /api/ext auth+borrador, panel API, /fotos prefix, sweep, panel page, tests, README). Route: worker A. Risk: item 2 (new auth path/token). Commit: `421e78e`
+- T2 S1-S2, S5 extension + zip packaging + install doc. Route: worker B (parallel, contract above). Commit: `4c6d2fb`
 - T3 Independent verify T1 (Risk item 2), migration 0006 in production, deploy, smoke. Route: parent + gentle-ai-verify. Commit: —
 
 ## Log
@@ -41,3 +41,6 @@ Extension (`apps/extension/`, vanilla JS ES modules, no build step): manifest MV
 - L1 User (verbatim): "crea la extension la van a usar varias personas , si es mejor qeu la guarde en un borrador las que se van guardadno que se pueda quitar o eliminar , deja lo de las fotos ya que cuando se tengan se añade para venderla despues pero sirve para que se vea que producto es y no tener que entrar a cada link , se guarda en un a´partado llamado borrador , pueden avaer varios admin la idea es que no se solapen las cosas y si hay repetidas que se advierta , guarda la foto y el link y un titulo , y crea la extension apra que la otra persona se lo descague y ya este andando  no lo vmaos a subir a web store ya que despues la desactivaremos"
 - L2 Decisions (ask_user_question): access "Todos con la misma cuenta"; duplicates "Avisa y deja guardarlo igual".
 - L3 Exploration: admin cookie `dv_sesion` is SameSite=Strict and `origenAjeno` rejects foreign Origin on mutations → the extension gets its own bearer-token API `/api/ext/*` instead of weakening the panel guard.
+- L4 T2 done (worker B): apps/extension MV3 vanilla JS, 22 tests; zip built by `pnpm ext:zip` inside root `pnpm build` (pnpm 10 skips pre-scripts; Cloudflare runs `pnpm build` from root); zip gitignored. Commit `4c6d2fb`.
+- L5 T1 done (worker A): ext token `ext.<usuario>.<version>.<exp>.<firma>` 30 days, shared lockout, no ADMIN_LOCAL bypass, photo constants moved to packages/api/src/fotos.ts; `vence` ISO string (extension only stores it). Tests: api 359, db 99, web 190, sync 71, envios 19, extension 22. Commit `421e78e`.
+- L6 Independent verify (Risk item 2): PASS, no blockers; 67 local end-to-end probes on isolated state (token separation both ways, lockout shared, 503 unconfigured, validation leaves D1/R2 unchanged, duplicates across locale/www/query, delete removes only its photo, zip served with valid MV3). Not checked: UI in a browser, extension loaded in Chrome, live expiry, real password change. Native review due but blocked (no model for review-risk). User: "Dejarlo local por ahora" — commits stay local; next: user configures review-* models, new session, run native review, then migrate 0006 in production, push, deploy, smoke.
