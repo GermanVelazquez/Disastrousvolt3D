@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Disastrousvolt Borrador",
+  "version": "0.1.0",
+  "description": "Guardá modelos 3D (link, título y foto) en el borrador del panel de Disastrousvolt.",
+  "permissions": ["activeTab", "scripting", "storage", "contextMenus"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_title": "Guardar en el borrador",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icono-16.png",
+      "48": "icons/icono-48.png",
+      "128": "icons/icono-128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icono-16.png",
+    "48": "icons/icono-48.png",
+    "128": "icons/icono-128.png"
+  }
+}

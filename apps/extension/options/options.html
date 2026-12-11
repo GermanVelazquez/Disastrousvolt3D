@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Opciones — Disastrousvolt Borrador</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; max-width: 480px; margin: 32px auto; padding: 0 16px; }
+      input { width: 100%; padding: 6px 8px; margin: 6px 0; }
+      button { padding: 8px 12px; }
+      #mensaje.ok { color: #11592d; }
+      #mensaje.error { color: #8a1c1c; }
+    </style>
+  </head>
+  <body>
+    <h1>Opciones</h1>
+    <form id="form">
+      <label>Dirección de la tienda <input id="tienda" type="url" required /></label>
+      <p><small>Por defecto <code>https://disastrousvolt3d.pages.dev</code>. Para probar en tu compu: <code>http://localhost:8788</code>.</small></p>
+      <button type="submit">Guardar</button>
+      <button type="button" id="restablecer">Restablecer</button>
+      <p id="mensaje" role="status"></p>
+    </form>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

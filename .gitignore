@@ -8,3 +8,4 @@ apps/web/public/fotos/
 data/fotos-fuentes.json
 apps/web/tsconfig.tsbuildinfo
 *.tsbuildinfo
+apps/web/public/extension/disastrousvolt-borrador.zip
